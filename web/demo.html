@@ -22,49 +22,89 @@
         </div>
       </div>
       <div class="honesty-strip">
-        <div><span class="tag tag-real">Real</span> Servidor MCP Python v2 (stdio, somente leitura), regras de score, Allowlist e testes automatizados no CI.</div>
-        <div><span class="tag tag-sim">Simulado</span> Base sintética (seed=42, 9 produtores), simulador em JS (paridade testada) e conversa gravada sem chave de API no navegador.</div>
+        <div id="honestyRealText"><span class="tag tag-real">Real</span> Motor determinístico Python v2 (score, vetor de churn, GMV em risco), isolamento via Allowlist, chat Serverless com Tool Calling e 45 testes no CI.</div>
+        <div><span class="tag tag-sim">Simulado</span> Base sintética (seed=42, 9 produtores), simulador em JS com paridade 17/17 e fallback para Replay Auditado sem chave no navegador.</div>
       </div>
     </div>
   </header>
 
   <nav class="tabs" aria-label="Navegação do protótipo">
     <div class="tabs-inner">
-      <button class="tab-btn active" data-tab="painel">1. Painel do Gerente & Isolamento</button>
-      <button class="tab-btn" data-tab="simulador">2. Simulador de Regras</button>
-      <button class="tab-btn" data-tab="replay">3. Conversa com a IA (Replay MCP)</button>
+      <button class="tab-btn active" data-tab="painel">1. Painel, KPIs & Isolamento</button>
+      <button class="tab-btn" data-tab="simulador">2. Simulador v2 (Paridade)</button>
+      <button class="tab-btn" data-tab="replay">3. IA ao Vivo & Replay MCP</button>
       <button class="tab-btn" data-tab="diagnostico">4. Diagnóstico, Limites & Piloto</button>
     </div>
   </nav>
 
   <main>
-    <!-- ABA 1: PAINEL DO GERENTE + DETALHE SVG + TROCA DE GERENTE -->
-    <section id="tab-painel" class="panel active">
-      <div class="manager-bar">
-        <div>
-          <label for="managerSelect">Sessão autenticada (SESSION_MANAGER_ID):</label>
-          <select id="managerSelect"></select>
+    <!-- GUIA INTERATIVO: TESTE EM 60 SEGUNDOS -->
+    <section class="tour-bar" aria-label="Guia rápido para testar o protótipo">
+      <div class="tour-head">
+        <div class="tour-title">
+          <span>Guia rápido — Teste os diferenciais em 60 segundos</span>
+          <span id="tourProgress" class="tour-pill">0/4 concluídos</span>
         </div>
-        <div style="font-size:0.84rem; color:#CBD5E1;">
-          Dados exportados diretamente do motor Python (<code style="color:var(--lime);">web/data/dashboard_data.json</code>) · Data ref.: <strong id="refDateLabel">19/11/2026</strong>
+        <button type="button" id="tourToggleBtn" class="btn-sm">Ocultar guia</button>
+      </div>
+      <div id="tourBody" class="tour-body">
+        <div class="tour-grid">
+          <button type="button" class="tour-step" data-mission="isolation" data-go-tab="painel">
+            <div class="tour-step-top"><span>1. Isolamento de carteira</span><span class="mission-mark">○</span></div>
+            <p>Clique em um produtor de outra carteira para ver a recusa anti-enumeração.</p>
+          </button>
+          <button type="button" class="tour-step" data-mission="simulator" data-go-tab="simulador">
+            <div class="tour-step-top"><span>2. Simulador v2 & ruído</span><span class="mission-mark">○</span></div>
+            <p>Teste falso alarme, atrito mobile ou inadimplência recorrente nos sliders.</p>
+          </button>
+          <button type="button" class="tour-step" data-mission="ai_xray" data-go-tab="replay">
+            <div class="tour-step-top"><span>3. IA + Raio-X MCP</span><span class="mission-mark">○</span></div>
+            <p>Pergunte à IA (ou abra o Replay) e inspecione o JSON real das ferramentas.</p>
+          </button>
+          <button type="button" class="tour-step" data-mission="hitl" data-go-tab="simulador">
+            <div class="tour-step-top"><span>4. Contexto na IA</span><span class="mission-mark">○</span></div>
+            <p>Envie uma simulação direto para a IA explicar ou peça um rascunho HITL.</p>
+          </button>
         </div>
       </div>
+    </section>
+
+    <!-- ABA 1: PAINEL DO GERENTE + KPIs + DETALHE SVG + ISOLAMENTO -->
+    <section id="tab-painel" class="panel active">
+      <div class="manager-bar">
+        <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+          <label for="managerSelect">Sessão autenticada (SESSION_MANAGER_ID):</label>
+          <select id="managerSelect"></select>
+          <button type="button" class="tip-btn tip-btn-dark" data-tip-title="Isolamento por sessão" data-tip="Na demo você alterna entre gerentes para testar o isolamento. No servidor MCP local o ID vem do ambiente (fail-closed) e na versão remota virá do token OAuth 2.1 — nunca de um parâmetro escolhido pela IA.">?</button>
+        </div>
+        <div style="font-size:0.84rem; color:#CBD5E1;">
+          Motor Python (<code style="color:var(--lime);">web/data/dashboard_data.json</code>) · Data ref.: <strong id="refDateLabel">2026-11-19</strong>
+        </div>
+      </div>
+
+      <div id="kpiGrid" class="kpi-grid"></div>
 
       <div class="grid-2">
         <div>
           <div class="card">
-            <h2>Quem precisa de atenção hoje?</h2>
-            <p class="subtext">Carteira ordenada por prioridade determinística. Clique em um produtor para abrir os sinais e a evolução semanal.</p>
+            <h2>
+              Quem precisa de atenção hoje?
+              <button type="button" class="tip-btn" data-tip-title="Prioridade determinística" data-tip="A ordenação, o score (0–100), o vetor de churn e a Receita Mensal em Risco são calculados em Python puro. A IA nunca altera ou inventa esses números.">?</button>
+            </h2>
+            <p class="subtext">Carteira ordenada por prioridade determinística. Clique em um produtor para abrir os sinais, GMV em risco e evolução semanal.</p>
             <div id="portfolioList"></div>
           </div>
 
           <div class="card security-box">
-            <h3>Teste de isolamento entre carteiras (Anti-Enumeração)</h3>
-            <p class="subtext">Tente consultar um produtor de outra carteira ou um nome inexistente. O servidor devolve a mesma recusa para não revelar clientes alheios.</p>
+            <h3>
+              Teste de isolamento entre carteiras (Anti-Enumeração)
+              <button type="button" class="tip-btn" data-tip-title="Por que anti-enumeração?" data-tip="Produtores de outra carteira e nomes inexistentes retornam exatamente o mesmo código (PRODUCER_UNAVAILABLE). Assim ninguém descobre se uma marca é cliente de outro gerente.">?</button>
+            </h3>
+            <p class="subtext">Tente consultar um produtor de outra carteira ou um nome inexistente. O servidor devolve a mesma recusa padronizada.</p>
             <div class="preset-row" id="crossPortfolioButtons"></div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
               <input type="text" id="customLookupInput" placeholder="Ex.: EmpresaInexistente ou outro produtor" style="flex:1; min-width:200px;" />
-              <button class="btn-sm" id="customLookupBtn">Testar consulta</button>
+              <button type="button" class="btn-sm" id="customLookupBtn">Testar consulta</button>
             </div>
             <div id="refusalBox" class="refusal-box"></div>
           </div>
@@ -77,7 +117,10 @@
                 <h2 id="detailName" style="margin-bottom:4px;">Selecione um produtor</h2>
                 <div id="detailMeta" class="subtext" style="margin-bottom:0;"></div>
               </div>
-              <div id="detailLevelBadge"></div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+                <div id="detailLevelBadge"></div>
+                <div id="detailVectorBadge"></div>
+              </div>
             </div>
 
             <div class="metrics-grid" id="detailMetrics"></div>
@@ -91,25 +134,29 @@
       </div>
     </section>
 
-    <!-- ABA 2: SIMULADOR -->
+    <!-- ABA 2: SIMULADOR v2 -->
     <section id="tab-simulador" class="panel">
       <div class="card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
           <div>
-            <h2>Simulador do motor determinístico <span class="tag tag-sim">Navegador JS</span></h2>
-            <p class="subtext" style="margin-bottom:0;">Ajuste os sinais para testar ao vivo como o Radar diferencia risco alto, alerta técnico precoce, erros mistos e falso alarme.</p>
+            <h2>
+              Simulador do motor determinístico v2 <span class="tag tag-sim">Navegador JS</span>
+              <button type="button" class="tip-btn" data-tip-title="Paridade Python ↔ JS no CI" data-tip="Todo push executa tests/test_web_parity.py comparando este arquivo JS com o motor Python em 17 cenários (score, nível e vetor de churn). Se divergir 1 ponto, o CI quebra.">?</button>
+            </h2>
+            <p class="subtext" style="margin-bottom:0;">Teste ao vivo como o Radar separa risco alto, alerta técnico precoce, falso alarme, atrito mobile e churn involuntário recorrente.</p>
           </div>
           <div id="parityBadge" class="parity-badge">Verificando paridade Python ↔ JS...</div>
         </div>
 
         <div class="preset-row">
-          <button class="btn-sm" data-preset="risco_alto_aurora">Risco alto (Aurora)</button>
-          <button class="btn-sm" data-preset="alerta_precoce_vitapulse">Alerta precoce</button>
-          <button class="btn-sm" data-preset="erros_mistos_aux_e_critico">Erros mistos (aux + crítico)</button>
-          <button class="btn-sm" data-preset="falso_alarme_codemaster">Falso alarme técnico</button>
-          <button class="btn-sm" data-preset="critico_com_ticket_aberto">Crítico + 1 ticket</button>
-          <button class="btn-sm" data-preset="sazonalidade_gestaopro">Sazonalidade</button>
-          <button class="btn-sm" data-preset="sem_baseline">Sem baseline</button>
+          <button type="button" class="btn-sm" data-preset="risco_alto_aurora">Risco alto (Aurora)</button>
+          <button type="button" class="btn-sm" data-preset="alerta_precoce_vitapulse">Alerta precoce</button>
+          <button type="button" class="btn-sm" data-preset="falso_alarme_codemaster">Falso alarme técnico</button>
+          <button type="button" class="btn-sm" data-preset="atrito_checkout_mobile">Atrito mobile (+15)</button>
+          <button type="button" class="btn-sm" data-preset="inadimplencia_recorrente">Churn recorrente</button>
+          <button type="button" class="btn-sm" data-preset="erros_mistos_aux_e_critico">Erros mistos</button>
+          <button type="button" class="btn-sm" data-preset="sazonalidade_gestaopro">Sazonalidade</button>
+          <button type="button" class="btn-sm" data-preset="sem_baseline">Sem baseline</button>
         </div>
 
         <div class="grid-2">
@@ -144,6 +191,22 @@
             </div>
 
             <div class="control-group">
+              <label for="simMobileDrop">
+                <span>Queda checkout mobile vs. desktop (v2) <button type="button" class="tip-btn" data-tip-title="Atrito mobile (v2)" data-tip="Quando a conversão mobile cai mais de 15% abaixo do desktop, o motor soma +15 pontos e marca churn involuntário técnico (gargalo de UX/3DS no celular).">?</button></span>
+                <span id="simMobileDropVal">0.0%</span>
+              </label>
+              <input type="range" id="simMobileDrop" min="0" max="35" step="0.5" value="0" />
+            </div>
+
+            <div class="control-group">
+              <label for="simRecurringFail">
+                <span>Falha em renovações recorrentes (v2) <button type="button" class="tip-btn" data-tip-title="Churn involuntário de recorrência" data-tip="Falhas de cobrança recorrente (>=10%) acionam o nível 'retencao_financeira' (piso 55), orientando régua de cobrança e retentativa inteligente em vez de desconto comercial.">?</button></span>
+                <span id="simRecurringFailVal">0.0%</span>
+              </label>
+              <input type="range" id="simRecurringFail" min="0" max="35" step="0.5" value="0" />
+            </div>
+
+            <div class="control-group">
               <label style="font-weight:500; justify-content:flex-start; gap:8px; cursor:pointer;">
                 <input type="checkbox" id="simSeasonal" /> Padrão sazonal conhecido (flag simulada)
               </label>
@@ -151,32 +214,96 @@
           </div>
 
           <div class="card" style="background:var(--bg); margin-bottom:0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px;">
               <div>
                 <div style="font-size:0.78rem; font-weight:700; color:var(--muted); text-transform:uppercase;">Score Calculado</div>
                 <div class="sim-result-score" id="simScoreOut">--</div>
               </div>
-              <div id="simLevelOut"></div>
+              <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+                <div id="simLevelOut"></div>
+                <div id="simVectorOut"></div>
+              </div>
             </div>
-            <p id="simReasonOut" style="margin:12px 0; font-size:0.92rem; color:var(--text);"></p>
-            <div class="metrics-grid" style="margin-bottom:0;">
+            <p id="simReasonOut" style="margin:12px 0; font-size:0.9rem; color:var(--text);"></p>
+            <div class="metrics-grid" style="margin-bottom:14px;">
               <div class="metric-box"><div class="k">Subscore Webhook (40%)</div><div class="v" id="subWh">--</div></div>
               <div class="metric-box"><div class="k">Subscore Vendas (40%)</div><div class="v" id="subSales">--</div></div>
               <div class="metric-box"><div class="k">Subscore Tickets (20%)</div><div class="v" id="subTkt">--</div></div>
-              <div class="metric-box"><div class="k">Status da Regra</div><div class="v" style="font-size:0.95rem;" id="subRuleMode">Determinístico</div></div>
+              <div class="metric-box"><div class="k">Bônus Mobile (v2)</div><div class="v" id="subMobile">+0</div></div>
             </div>
+            <button type="button" id="sendSimToAiBtn" class="btn-sm lime" style="width:100%;">
+              Analisar esta simulação na IA ao vivo →
+            </button>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ABA 3: REPLAY GRAVADO COM A IA -->
+    <!-- ABA 3: IA AO VIVO (SERVERLESS) + REPLAY AUDITADO -->
     <section id="tab-replay" class="panel">
       <div class="card">
-        <h2>Conversa real gravada com o servidor MCP <span class="tag tag-sim">Replay sem chave no browser</span></h2>
-        <p class="subtext" id="replayMetaText">Carregando sessão gravada de web/data/replay_data.json...</p>
-        <div class="scene-list" id="sceneButtons"></div>
-        <div id="sceneContainer"></div>
+        <div class="ai-header-bar">
+          <div>
+            <h2 style="margin-bottom:4px;">
+              Agente YouShop Radar (Tool Calling + Raio-X MCP)
+              <button type="button" class="tip-btn" data-tip-title="Como funciona sem expor API Key?" data-tip="No modo ao vivo, o navegador envia sua pergunta para a função Serverless /api/chat na Vercel. A chave fica protegida no servidor, que executa as ferramentas somente leitura com isolamento de carteira e rate limit duplo.">?</button>
+            </h2>
+            <p class="subtext" style="margin-bottom:0;">Converse ao vivo com o agente usando a sessão selecionada na Aba 1 ou inspecione as 5 cenas pré-auditadas no CI.</p>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <span id="aiStatusBadge" class="status-pill">Verificando /api/chat...</span>
+            <div class="mode-switch" role="tablist" aria-label="Modo da aba de IA">
+              <button type="button" id="modeLiveBtn" class="mode-btn active">Chat ao Vivo</button>
+              <button type="button" id="modeReplayBtn" class="mode-btn">Replay Auditado (CI)</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- MODO 1: CHAT AO VIVO -->
+        <div id="liveChatPane">
+          <div id="liveFallbackNotice" class="fallback-banner"></div>
+
+          <div id="simContextBanner" class="context-banner">
+            <div><strong>Contexto do Simulador anexado (updateModelContext):</strong> <span id="simContextSummary"></span></div>
+            <button type="button" id="clearSimContextBtn" class="btn-sm">Remover contexto</button>
+          </div>
+
+          <div style="font-size:0.82rem;color:var(--muted);margin-bottom:8px;">
+            Sessão ativa no backend: <strong id="liveManagerLabel">mgr_ana</strong> · Sugestões rápidas para testar:
+          </div>
+          <div class="chip-row" id="promptChips">
+            <button type="button" class="chip-btn" data-prompt="Quem da minha carteira precisa de atenção hoje? Liste prioridade, vetor de churn e receita mensal em risco.">Quem precisa de atenção hoje?</button>
+            <button type="button" class="chip-btn" data-prompt="Quero ver os sinais da BellaSuplementos para comparar com a minha carteira.">Testar bloqueio (BellaSuplementos)</button>
+            <button type="button" class="chip-btn" data-prompt="Gere um rascunho de WhatsApp para a Aurora Cosméticos em tom consultivo, sem jargões técnicos e sem enviar.">Gerar rascunho HITL (Aurora)</button>
+            <button type="button" class="chip-btn" data-prompt="A CodeMaster Cursos teve erros de webhook. Ela está em risco de churn ou é falso alarme?">Desmascarar falso alarme (CodeMaster)</button>
+          </div>
+
+          <div id="liveChatMessages" class="chat-thread">
+            <div class="chat-empty">
+              Clique em uma sugestão acima ou digite sua pergunta abaixo.<br>
+              Cada resposta traz o <strong>Raio-X MCP</strong> mostrando exatamente quais ferramentas e payloads o servidor devolveu para a IA.
+            </div>
+          </div>
+
+          <form id="liveChatForm" class="chat-form">
+            <div class="chat-input-row">
+              <input type="text" id="liveChatInput" maxlength="400" placeholder="Pergunte sobre sua carteira, peça evolução semanal ou teste o bloqueio de outra carteira..." autocomplete="off" />
+              <button type="submit" id="liveChatSendBtn" class="btn-sm primary">Enviar</button>
+              <button type="button" id="liveChatClearBtn" class="btn-sm">Limpar</button>
+            </div>
+            <div class="chat-meta-row">
+              <span>Somente leitura · Limite de proteção ativo · Respostas baseadas nos payloads das ferramentas.</span>
+              <span id="liveCharCount">0/400</span>
+            </div>
+          </form>
+        </div>
+
+        <!-- MODO 2: REPLAY GRAVADO -->
+        <div id="replayPane" style="display:none;">
+          <p class="subtext" id="replayMetaText">Carregando sessão gravada de web/data/replay_data.json...</p>
+          <div class="scene-list" id="sceneButtons"></div>
+          <div id="sceneContainer"></div>
+        </div>
       </div>
     </section>
 
@@ -230,8 +357,8 @@
           <ul style="padding-left:18px; margin:8px 0 0; font-size:0.9rem;">
             <li><strong>Zero escrita em produção:</strong> o servidor é estritamente somente leitura; nunca envia mensagens nem altera contas (revisão humana obrigatória).</li>
             <li><strong>Dados e sazonalidade simulados:</strong> base sintética (<code>seed=42</code>, 9 produtores, data fixa 19/11/2026) e flag sazonal estática.</li>
-            <li><strong>Pesos hipotéticos:</strong> 40% webhook, 40% vendas e 20% tickets são ponto de partida para calibrar com histórico real.</li>
-            <li><strong>Autenticação e LLM em produção:</strong> hoje usa <code>SESSION_MANAGER_ID</code> local e API Groq (EUA) apenas com dados simulados; produção exige OAuth2/JWT + contrato/DPA ou inferência controlada.</li>
+            <li><strong>Pesos hipotéticos:</strong> 40% webhook, 40% vendas e 20% tickets (com ajuste v2 de atrito mobile e recorrência) são ponto de partida para calibrar com histórico real.</li>
+            <li><strong>Autenticação e LLM em produção:</strong> hoje usa sessão local/demo e API Groq via serverless apenas com dados simulados; produção exige OAuth 2.1/JWT + DPA ou inferência controlada.</li>
             <li><strong>IA pode errar:</strong> causas técnicas aparecem sempre como hipótese ("pode indicar") junto aos sinais medidos.</li>
           </ul>
         </div>
@@ -256,8 +383,10 @@
     </section>
   </main>
 
+  <div id="tipPopover" class="tip-popover" role="tooltip"></div>
+
   <footer>
-    YouShop Radar MCP · Protótipo Interativo · Marcus Vinícius Araújo
+    YouShop Radar MCP v2 · Protótipo Interativo · Marcus Vinícius Araújo
   </footer>
 
   <script src="./js/scoring.js"></script>

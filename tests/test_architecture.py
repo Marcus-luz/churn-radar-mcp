@@ -16,11 +16,11 @@ def test_radar_repository_implements_producer_repository_port() -> None:
     assert isinstance(RadarRepository(), ProducerRepository)
 
 
-def test_domain_ports_and_scoring_do_not_import_data_or_mcp_at_top_level() -> None:
+def test_domain_modules_do_not_import_data_or_mcp_at_top_level() -> None:
     """Impede acoplamento de topo do domínio com camadas de infraestrutura."""
     forbidden_prefixes = ("youshop_radar.data", "youshop_radar.mcp_server")
 
-    for filename in ("ports.py", "scoring.py"):
+    for filename in ("ports.py", "scoring.py", "security.py"):
         source = (DOMAIN_DIR / filename).read_text(encoding="utf-8")
         tree = ast.parse(source, filename=filename)
 

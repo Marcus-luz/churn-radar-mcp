@@ -5,7 +5,7 @@
     "reference_date": "2026-11-19",
     "recent_window_days": 7,
     "baseline_window_days": 21,
-    "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto.",
+    "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto.",
     "unavailable_error": {
       "error": "PRODUCER_UNAVAILABLE",
       "message": "Produtor não encontrado na carteira autenticada."
@@ -26,6 +26,10 @@
     "severe_sales_drop_min_score": 55,
     "severe_tickets_threshold": 3,
     "severe_tickets_min_score": 50,
+    "mobile_checkout_drop_threshold_pct": 15.0,
+    "mobile_checkout_bonus_points": 15,
+    "recurring_failure_alert_threshold_pct": 10.0,
+    "recurring_failure_min_score": 55,
     "false_alarm_max_score": 45,
     "early_tech_alert_min_score": 55,
     "early_tech_impact_bonus_cap": 15,
@@ -73,6 +77,8 @@
             "active_creators_count": 12,
             "risk_score": 93,
             "risk_level": "alto",
+            "churn_vector": "involuntario_tecnico",
+            "monthly_revenue_at_risk_brl": 83666.24,
             "main_signal": "webhooks falhando (32.1% - assinatura_invalida); vendas -40.1% vs. média (21d); 2 ticket(s) crítico(s) aberto(s)"
           },
           {
@@ -82,6 +88,8 @@
             "active_creators_count": 7,
             "risk_score": 83,
             "risk_level": "alto",
+            "churn_vector": "involuntario_tecnico",
+            "monthly_revenue_at_risk_brl": 70698.4,
             "main_signal": "webhooks falhando (22.9% - timeout_checkout_pix); vendas -32.9% vs. média (21d); 3 ticket(s) crítico(s) aberto(s)"
           },
           {
@@ -91,6 +99,8 @@
             "active_creators_count": 8,
             "risk_score": 56,
             "risk_level": "alerta_tecnico_precoce",
+            "churn_vector": "involuntario_tecnico",
+            "monthly_revenue_at_risk_brl": 28278.28,
             "main_signal": "webhooks falhando (23.8% - assinatura_invalida)"
           },
           {
@@ -100,6 +110,8 @@
             "active_creators_count": 9,
             "risk_score": 38,
             "risk_level": "falso_alarme_tecnico",
+            "churn_vector": "monitoramento",
+            "monthly_revenue_at_risk_brl": 0.0,
             "main_signal": "webhooks falhando (28.6% - endpoint_analytics_offline)"
           },
           {
@@ -109,6 +121,8 @@
             "active_creators_count": 4,
             "risk_score": 20,
             "risk_level": "baixo_sazonalidade",
+            "churn_vector": "monitoramento",
+            "monthly_revenue_at_risk_brl": 0.0,
             "main_signal": "vendas -20.4% vs. média (21d)"
           },
           {
@@ -118,6 +132,8 @@
             "active_creators_count": 6,
             "risk_score": 0,
             "risk_level": "baixo",
+            "churn_vector": "monitoramento",
+            "monthly_revenue_at_risk_brl": 0.0,
             "main_signal": "operação estável nos últimos 7 dias"
           },
           {
@@ -127,6 +143,8 @@
             "active_creators_count": 5,
             "risk_score": 0,
             "risk_level": "baixo",
+            "churn_vector": "monitoramento",
+            "monthly_revenue_at_risk_brl": 0.0,
             "main_signal": "operação estável nos últimos 7 dias"
           }
         ],
@@ -141,6 +159,9 @@
             "active_creators_count": 12,
             "risk_score": 93,
             "risk_level": "alto",
+            "churn_vector": "involuntario_tecnico",
+            "projected_monthly_gmv_brl": 89963.7,
+            "monthly_revenue_at_risk_brl": 83666.24,
             "signals_last_7d": {
               "recent_window_days": 7,
               "baseline_window_days": 21,
@@ -161,7 +182,7 @@
               },
               "known_seasonal_pattern": false
             },
-            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
           },
           "history": {
             "producer_id": "prod_aurora",
@@ -207,6 +228,9 @@
             "active_creators_count": 7,
             "risk_score": 83,
             "risk_level": "alto",
+            "churn_vector": "involuntario_tecnico",
+            "projected_monthly_gmv_brl": 85178.79,
+            "monthly_revenue_at_risk_brl": 70698.4,
             "signals_last_7d": {
               "recent_window_days": 7,
               "baseline_window_days": 21,
@@ -227,7 +251,7 @@
               },
               "known_seasonal_pattern": false
             },
-            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
           },
           "history": {
             "producer_id": "prod_nutrimax",
@@ -273,6 +297,9 @@
             "active_creators_count": 8,
             "risk_score": 56,
             "risk_level": "alerta_tecnico_precoce",
+            "churn_vector": "involuntario_tecnico",
+            "projected_monthly_gmv_brl": 50496.93,
+            "monthly_revenue_at_risk_brl": 28278.28,
             "signals_last_7d": {
               "recent_window_days": 7,
               "baseline_window_days": 21,
@@ -291,7 +318,7 @@
               "tickets_by_category": {},
               "known_seasonal_pattern": false
             },
-            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
           },
           "history": {
             "producer_id": "prod_vitapulse",
@@ -337,6 +364,9 @@
             "active_creators_count": 9,
             "risk_score": 38,
             "risk_level": "falso_alarme_tecnico",
+            "churn_vector": "monitoramento",
+            "projected_monthly_gmv_brl": 124896.87,
+            "monthly_revenue_at_risk_brl": 0.0,
             "signals_last_7d": {
               "recent_window_days": 7,
               "baseline_window_days": 21,
@@ -355,7 +385,7 @@
               "tickets_by_category": {},
               "known_seasonal_pattern": false
             },
-            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
           },
           "history": {
             "producer_id": "prod_codemaster",
@@ -401,6 +431,9 @@
             "active_creators_count": 4,
             "risk_score": 20,
             "risk_level": "baixo_sazonalidade",
+            "churn_vector": "monitoramento",
+            "projected_monthly_gmv_brl": 59886.81,
+            "monthly_revenue_at_risk_brl": 0.0,
             "signals_last_7d": {
               "recent_window_days": 7,
               "baseline_window_days": 21,
@@ -417,7 +450,7 @@
               "tickets_by_category": {},
               "known_seasonal_pattern": true
             },
-            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
           },
           "history": {
             "producer_id": "prod_gestaopro",
@@ -463,6 +496,9 @@
             "active_creators_count": 6,
             "risk_score": 0,
             "risk_level": "baixo",
+            "churn_vector": "monitoramento",
+            "projected_monthly_gmv_brl": 43202.67,
+            "monthly_revenue_at_risk_brl": 0.0,
             "signals_last_7d": {
               "recent_window_days": 7,
               "baseline_window_days": 21,
@@ -479,7 +515,7 @@
               "tickets_by_category": {},
               "known_seasonal_pattern": false
             },
-            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
           },
           "history": {
             "producer_id": "prod_essencia",
@@ -525,6 +561,9 @@
             "active_creators_count": 5,
             "risk_score": 0,
             "risk_level": "baixo",
+            "churn_vector": "monitoramento",
+            "projected_monthly_gmv_brl": 57138.1,
+            "monthly_revenue_at_risk_brl": 0.0,
             "signals_last_7d": {
               "recent_window_days": 7,
               "baseline_window_days": 21,
@@ -543,7 +582,7 @@
               },
               "known_seasonal_pattern": false
             },
-            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
           },
           "history": {
             "producer_id": "prod_fitpulse",
@@ -599,6 +638,8 @@
             "active_creators_count": 10,
             "risk_score": 93,
             "risk_level": "alto",
+            "churn_vector": "involuntario_tecnico",
+            "monthly_revenue_at_risk_brl": 87851.39,
             "main_signal": "webhooks falhando (38.1% - assinatura_invalida); vendas -44.1% vs. média (21d); 2 ticket(s) crítico(s) aberto(s)"
           },
           {
@@ -608,6 +649,8 @@
             "active_creators_count": 8,
             "risk_score": 0,
             "risk_level": "baixo",
+            "churn_vector": "monitoramento",
+            "monthly_revenue_at_risk_brl": 0.0,
             "main_signal": "operação estável nos últimos 7 dias"
           }
         ],
@@ -622,6 +665,9 @@
             "active_creators_count": 10,
             "risk_score": 93,
             "risk_level": "alto",
+            "churn_vector": "involuntario_tecnico",
+            "projected_monthly_gmv_brl": 94463.86,
+            "monthly_revenue_at_risk_brl": 87851.39,
             "signals_last_7d": {
               "recent_window_days": 7,
               "baseline_window_days": 21,
@@ -643,7 +689,7 @@
               },
               "known_seasonal_pattern": false
             },
-            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
           },
           "history": {
             "producer_id": "prod_bella",
@@ -689,6 +735,9 @@
             "active_creators_count": 8,
             "risk_score": 0,
             "risk_level": "baixo",
+            "churn_vector": "monitoramento",
+            "projected_monthly_gmv_brl": 104714.9,
+            "monthly_revenue_at_risk_brl": 0.0,
             "signals_last_7d": {
               "recent_window_days": 7,
               "baseline_window_days": 21,
@@ -705,7 +754,7 @@
               "tickets_by_category": {},
               "known_seasonal_pattern": false
             },
-            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+            "calibration_note": "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
           },
           "history": {
             "producer_id": "prod_academy",
@@ -805,7 +854,8 @@
       "open_critical_tickets": 2,
       "seasonal_pattern": false,
       "expected_risk_score": 93,
-      "expected_risk_level": "alto"
+      "expected_risk_level": "alto",
+      "expected_churn_vector": "involuntario_tecnico"
     },
     {
       "id": "risco_alto_nutrimax",
@@ -818,7 +868,8 @@
       "open_critical_tickets": 3,
       "seasonal_pattern": false,
       "expected_risk_score": 83,
-      "expected_risk_level": "alto"
+      "expected_risk_level": "alto",
+      "expected_churn_vector": "involuntario_tecnico"
     },
     {
       "id": "alerta_precoce_vitapulse",
@@ -831,7 +882,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": false,
       "expected_risk_score": 56,
-      "expected_risk_level": "alerta_tecnico_precoce"
+      "expected_risk_level": "alerta_tecnico_precoce",
+      "expected_churn_vector": "involuntario_tecnico"
     },
     {
       "id": "falso_alarme_codemaster",
@@ -844,7 +896,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": false,
       "expected_risk_score": 38,
-      "expected_risk_level": "falso_alarme_tecnico"
+      "expected_risk_level": "falso_alarme_tecnico",
+      "expected_churn_vector": "monitoramento"
     },
     {
       "id": "sazonalidade_gestaopro",
@@ -855,7 +908,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": true,
       "expected_risk_score": 20,
-      "expected_risk_level": "baixo_sazonalidade"
+      "expected_risk_level": "baixo_sazonalidade",
+      "expected_churn_vector": "monitoramento"
     },
     {
       "id": "erros_mistos_aux_e_critico",
@@ -869,7 +923,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": false,
       "expected_risk_score": 55,
-      "expected_risk_level": "alerta_tecnico_precoce"
+      "expected_risk_level": "alerta_tecnico_precoce",
+      "expected_churn_vector": "involuntario_tecnico"
     },
     {
       "id": "critico_com_ticket_aberto",
@@ -882,7 +937,8 @@
       "open_critical_tickets": 1,
       "seasonal_pattern": false,
       "expected_risk_score": 62,
-      "expected_risk_level": "medio"
+      "expected_risk_level": "medio",
+      "expected_churn_vector": "involuntario_tecnico"
     },
     {
       "id": "critico_com_queda_leve",
@@ -895,7 +951,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": false,
       "expected_risk_score": 61,
-      "expected_risk_level": "medio"
+      "expected_risk_level": "medio",
+      "expected_churn_vector": "involuntario_tecnico"
     },
     {
       "id": "categoria_desconhecida",
@@ -908,7 +965,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": false,
       "expected_risk_score": 55,
-      "expected_risk_level": "alerta_tecnico_precoce"
+      "expected_risk_level": "alerta_tecnico_precoce",
+      "expected_churn_vector": "involuntario_tecnico"
     },
     {
       "id": "sem_baseline",
@@ -919,7 +977,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": false,
       "expected_risk_score": 0,
-      "expected_risk_level": "sem_baseline"
+      "expected_risk_level": "sem_baseline",
+      "expected_churn_vector": "monitoramento"
     },
     {
       "id": "saudavel",
@@ -930,7 +989,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": false,
       "expected_risk_score": 0,
-      "expected_risk_level": "baixo"
+      "expected_risk_level": "baixo",
+      "expected_churn_vector": "monitoramento"
     },
     {
       "id": "auxiliar_com_1_critico_isolado",
@@ -944,7 +1004,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": false,
       "expected_risk_score": 28,
-      "expected_risk_level": "falso_alarme_tecnico"
+      "expected_risk_level": "falso_alarme_tecnico",
+      "expected_churn_vector": "monitoramento"
     },
     {
       "id": "queda_severa_isolada",
@@ -955,7 +1016,8 @@
       "open_critical_tickets": 0,
       "seasonal_pattern": false,
       "expected_risk_score": 55,
-      "expected_risk_level": "medio"
+      "expected_risk_level": "medio",
+      "expected_churn_vector": "comercial_voluntario"
     },
     {
       "id": "tickets_criticos_isolados",
@@ -966,7 +1028,52 @@
       "open_critical_tickets": 3,
       "seasonal_pattern": false,
       "expected_risk_score": 50,
-      "expected_risk_level": "medio"
+      "expected_risk_level": "medio",
+      "expected_churn_vector": "comercial_voluntario"
+    },
+    {
+      "id": "atrito_checkout_mobile",
+      "label": "Atrito no checkout mobile (>15% vs. desktop)",
+      "webhook_failure_rate_pct": 0.0,
+      "errors_by_category": {},
+      "sales_variation_pct": -26.0,
+      "open_critical_tickets": 2,
+      "seasonal_pattern": false,
+      "mobile_checkout_drop_pct": 18.5,
+      "recurring_failure_rate_pct": 0.0,
+      "expected_risk_score": 54,
+      "expected_risk_level": "medio",
+      "expected_churn_vector": "involuntario_tecnico"
+    },
+    {
+      "id": "inadimplencia_recorrente",
+      "label": "Inadimplência recorrente (churn involuntário)",
+      "webhook_failure_rate_pct": 0.0,
+      "errors_by_category": {},
+      "sales_variation_pct": -8.0,
+      "open_critical_tickets": 0,
+      "seasonal_pattern": false,
+      "mobile_checkout_drop_pct": 0.0,
+      "recurring_failure_rate_pct": 14.0,
+      "expected_risk_score": 55,
+      "expected_risk_level": "retencao_financeira",
+      "expected_churn_vector": "involuntario_recorrencia"
+    },
+    {
+      "id": "inadimplencia_recorrente_critica",
+      "label": "Recorrência + webhook + atrito mobile",
+      "webhook_failure_rate_pct": 20.0,
+      "errors_by_category": {
+        "timeout_checkout_pix": 20
+      },
+      "sales_variation_pct": -25.0,
+      "open_critical_tickets": 2,
+      "seasonal_pattern": false,
+      "mobile_checkout_drop_pct": 16.0,
+      "recurring_failure_rate_pct": 18.0,
+      "expected_risk_score": 85,
+      "expected_risk_level": "alto",
+      "expected_churn_vector": "involuntario_recorrencia"
     }
   ]
 }

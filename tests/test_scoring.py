@@ -10,8 +10,10 @@ from pathlib import Path
 from youshop_radar.config import BASELINE_WINDOW_DAYS, RECENT_WINDOW_DAYS, REFERENCE_DATE
 from youshop_radar.data.repository import RadarRepository
 from youshop_radar.domain.scoring import (
+    classify_churn_vector,
     compute_producer_signals,
     compute_weekly_history,
+    estimate_monthly_revenue_at_risk,
     evaluate_risk,
 )
 
@@ -262,3 +264,85 @@ def test_severe_isolated_critical_tickets_trigger_medium_floor() -> None:
     )
     assert level == "medio"
     assert score >= 50
+
+
+def test_mobile_checkout_friction_adds_bonus_and_classifies_technical_vector() -> None:
+    """Queda no checkout mobile (>15% vs. desktop) adiciona +15 pontos."""
+    base_score, base_level = evaluate_risk(
+        webhook_failure_rate_pct=0.0,
+        errors_by_category={},
+        sales_variation_pct=-26.0,
+        open_critical_tickets=2,
+        seasonal_pattern=False,
+    )
+    mobile_score, mobile_level = evaluate_risk(
+        webhook_failure_rate_pct=0.0,
+        errors_by_category={},
+        sales_variation_pct=-26.0,
+        open_critical_tickets=2,
+        seasonal_pattern=False,
+        mobile_checkout_drop_pct=18.5,
+    )
+    assert base_level == "baixo"
+    assert mobile_score == base_score + 15
+    assert mobile_level == "medio"
+    assert (
+        classify_churn_vector(
+            risk_level=mobile_level,
+            webhook_failure_rate_pct=0.0,
+            errors_by_category={},
+            mobile_checkout_drop_pct=18.5,
+        )
+        == "involuntario_tecnico"
+    )
+
+
+def test_recurring_payment_failure_triggers_financial_retention() -> None:
+    """Inadimplência recorrente (>=10%) ativa retenção financeira (churn involuntário)."""
+    score, level = evaluate_risk(
+        webhook_failure_rate_pct=0.0,
+        errors_by_category={},
+        sales_variation_pct=-8.0,
+        open_critical_tickets=0,
+        seasonal_pattern=False,
+        recurring_failure_rate_pct=14.0,
+    )
+    assert score >= 55
+    assert level == "retencao_financeira"
+    assert (
+        classify_churn_vector(
+            risk_level=level,
+            webhook_failure_rate_pct=0.0,
+            errors_by_category={},
+            recurring_failure_rate_pct=14.0,
+        )
+        == "involuntario_recorrencia"
+    )
+
+
+def test_monthly_revenue_at_risk_is_zero_for_false_alarms_and_positive_for_high_risk(
+    repo: RadarRepository,
+) -> None:
+    """Falsos alarmes e contas saudáveis não inflam o GMV em risco da carteira."""
+    aurora = compute_producer_signals(repo, "prod_aurora")
+    codemaster = compute_producer_signals(repo, "prod_codemaster")
+    essencia = compute_producer_signals(repo, "prod_essencia")
+
+    assert aurora["projected_monthly_gmv_brl"] > 0
+    assert aurora["monthly_revenue_at_risk_brl"] > 0
+    assert aurora["churn_vector"] == "involuntario_tecnico"
+    assert codemaster["monthly_revenue_at_risk_brl"] == 0.0
+    assert codemaster["churn_vector"] == "monitoramento"
+    assert essencia["monthly_revenue_at_risk_brl"] == 0.0
+
+
+def test_estimate_monthly_revenue_at_risk_uses_recent_when_no_baseline() -> None:
+    """Sem baseline, projeta GMV mensal pela receita recente quando há risco real."""
+    gmv, at_risk = estimate_monthly_revenue_at_risk(
+        baseline_weekly_revenue_brl=0.0,
+        recent_weekly_revenue_brl=7000.0,
+        risk_score=60,
+        risk_level="alerta_tecnico_precoce",
+    )
+    assert gmv == 30000.0
+    assert at_risk == 18000.0

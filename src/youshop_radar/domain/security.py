@@ -14,7 +14,7 @@ from youshop_radar.config import (
     SALES_DROP_ALERT_THRESHOLD_PCT,
     WEBHOOK_ALERT_THRESHOLD_PCT,
 )
-from youshop_radar.data.repository import RadarRepository
+from youshop_radar.domain.ports import ProducerRepository
 from youshop_radar.domain.scoring import compute_producer_signals, compute_weekly_history
 
 # Lista explícita de campos permitidos nas respostas (minimização de dados)
@@ -26,6 +26,8 @@ ALLOWED_SUMMARY_FIELDS = frozenset(
         "active_creators_count",
         "risk_score",
         "risk_level",
+        "churn_vector",
+        "monthly_revenue_at_risk_brl",
         "main_signal",
     }
 )
@@ -38,6 +40,9 @@ ALLOWED_DETAIL_FIELDS = frozenset(
         "active_creators_count",
         "risk_score",
         "risk_level",
+        "churn_vector",
+        "projected_monthly_gmv_brl",
+        "monthly_revenue_at_risk_brl",
         "signals_last_7d",
         "calibration_note",
     }
@@ -84,6 +89,7 @@ class ProducerUnavailableError(PermissionError):
     Usa resposta única para evitar enumeração de clientes de outras carteiras.
     """
 
+
 def sanitize_producer_ref(producer_ref: str) -> str:
     """Valida formato de `producer_ref`, bloqueando quebras de linha e injeção."""
     if not isinstance(producer_ref, str):
@@ -97,6 +103,7 @@ def sanitize_producer_ref(producer_ref: str) -> str:
             "sem pontuação especial ou comandos)."
         )
     return cleaned
+
 
 def _filter_allowlist(data: dict[str, Any], allowed_keys: frozenset[str]) -> dict[str, Any]:
     return {key: value for key, value in data.items() if key in allowed_keys}
@@ -157,8 +164,9 @@ def _describe_main_signal(signals: dict[str, Any], safe_s7: dict[str, Any]) -> s
         return "sem histórico suficiente para comparação"
     return f"operação estável nos últimos {safe_s7['recent_window_days']} dias"
 
+
 def _require_owned_producer(
-    repo: RadarRepository, session_manager_id: str, producer_ref: str
+    repo: ProducerRepository, session_manager_id: str, producer_ref: str
 ) -> dict[str, Any]:
     try:
         safe_ref = sanitize_producer_ref(producer_ref)
@@ -176,7 +184,7 @@ def _require_owned_producer(
 
 
 def list_at_risk_for_session(
-    repo: RadarRepository,
+    repo: ProducerRepository,
     session_manager_id: str,
     min_score: int = DEFAULT_MIN_RISK_SCORE,
 ) -> dict[str, Any]:
@@ -209,7 +217,7 @@ def list_at_risk_for_session(
 
 
 def get_signals_for_session(
-    repo: RadarRepository,
+    repo: ProducerRepository,
     session_manager_id: str,
     producer_ref: str,
 ) -> dict[str, Any]:
@@ -223,7 +231,7 @@ def get_signals_for_session(
 
 
 def get_history_for_session(
-    repo: RadarRepository,
+    repo: ProducerRepository,
     session_manager_id: str,
     producer_ref: str,
     weeks: int = 4,

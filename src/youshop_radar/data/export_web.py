@@ -16,8 +16,12 @@ from youshop_radar.config import (
     EARLY_TECH_ALERT_MIN_SCORE,
     EARLY_TECH_IMPACT_BONUS_CAP,
     FALSE_ALARM_MAX_SCORE,
+    MOBILE_CHECKOUT_BONUS_POINTS,
+    MOBILE_CHECKOUT_DROP_THRESHOLD_PCT,
     PROJECT_ROOT,
     RECENT_WINDOW_DAYS,
+    RECURRING_FAILURE_ALERT_THRESHOLD_PCT,
+    RECURRING_FAILURE_MIN_SCORE,
     REFERENCE_DATE,
     RISK_HIGH_THRESHOLD,
     RISK_MEDIUM_THRESHOLD,
@@ -38,7 +42,7 @@ from youshop_radar.config import (
 )
 from youshop_radar.data.repository import RadarRepository
 from youshop_radar.data.seed import ensure_seeded
-from youshop_radar.domain.scoring import CALIBRATION_NOTE, evaluate_risk
+from youshop_radar.domain.scoring import CALIBRATION_NOTE, classify_churn_vector, evaluate_risk
 from youshop_radar.domain.security import (
     UNAVAILABLE_ERROR_CODE,
     UNAVAILABLE_ERROR_MESSAGE,
@@ -181,6 +185,39 @@ PARITY_INPUTS: list[dict[str, Any]] = [
         "open_critical_tickets": 3,
         "seasonal_pattern": False,
     },
+    {
+        "id": "atrito_checkout_mobile",
+        "label": "Atrito no checkout mobile (>15% vs. desktop)",
+        "webhook_failure_rate_pct": 0.0,
+        "errors_by_category": {},
+        "sales_variation_pct": -26.0,
+        "open_critical_tickets": 2,
+        "seasonal_pattern": False,
+        "mobile_checkout_drop_pct": 18.5,
+        "recurring_failure_rate_pct": 0.0,
+    },
+    {
+        "id": "inadimplencia_recorrente",
+        "label": "Inadimplência recorrente (churn involuntário)",
+        "webhook_failure_rate_pct": 0.0,
+        "errors_by_category": {},
+        "sales_variation_pct": -8.0,
+        "open_critical_tickets": 0,
+        "seasonal_pattern": False,
+        "mobile_checkout_drop_pct": 0.0,
+        "recurring_failure_rate_pct": 14.0,
+    },
+    {
+        "id": "inadimplencia_recorrente_critica",
+        "label": "Recorrência + webhook + atrito mobile",
+        "webhook_failure_rate_pct": 20.0,
+        "errors_by_category": {"timeout_checkout_pix": 20},
+        "sales_variation_pct": -25.0,
+        "open_critical_tickets": 2,
+        "seasonal_pattern": False,
+        "mobile_checkout_drop_pct": 16.0,
+        "recurring_failure_rate_pct": 18.0,
+    },
 ]
 
 
@@ -215,18 +252,30 @@ def build_web_payload(repo: RadarRepository) -> dict[str, Any]:
 
     parity_cases: list[dict[str, Any]] = []
     for case in PARITY_INPUTS:
+        mobile_drop = float(case.get("mobile_checkout_drop_pct", 0.0))
+        recurring_fail = float(case.get("recurring_failure_rate_pct", 0.0))
         score, level = evaluate_risk(
             webhook_failure_rate_pct=case["webhook_failure_rate_pct"],
             errors_by_category=case["errors_by_category"],
             sales_variation_pct=case["sales_variation_pct"],
             open_critical_tickets=case["open_critical_tickets"],
             seasonal_pattern=case["seasonal_pattern"],
+            mobile_checkout_drop_pct=mobile_drop,
+            recurring_failure_rate_pct=recurring_fail,
+        )
+        churn_vector = classify_churn_vector(
+            risk_level=level,
+            webhook_failure_rate_pct=case["webhook_failure_rate_pct"],
+            errors_by_category=case["errors_by_category"],
+            mobile_checkout_drop_pct=mobile_drop,
+            recurring_failure_rate_pct=recurring_fail,
         )
         parity_cases.append(
             {
                 **case,
                 "expected_risk_score": score,
                 "expected_risk_level": level,
+                "expected_churn_vector": churn_vector,
             }
         )
 
@@ -258,6 +307,10 @@ def build_web_payload(repo: RadarRepository) -> dict[str, Any]:
             "severe_sales_drop_min_score": SEVERE_SALES_DROP_MIN_SCORE,
             "severe_tickets_threshold": SEVERE_TICKETS_THRESHOLD,
             "severe_tickets_min_score": SEVERE_TICKETS_MIN_SCORE,
+            "mobile_checkout_drop_threshold_pct": MOBILE_CHECKOUT_DROP_THRESHOLD_PCT,
+            "mobile_checkout_bonus_points": MOBILE_CHECKOUT_BONUS_POINTS,
+            "recurring_failure_alert_threshold_pct": RECURRING_FAILURE_ALERT_THRESHOLD_PCT,
+            "recurring_failure_min_score": RECURRING_FAILURE_MIN_SCORE,
             "false_alarm_max_score": FALSE_ALARM_MAX_SCORE,
             "early_tech_alert_min_score": EARLY_TECH_ALERT_MIN_SCORE,
             "early_tech_impact_bonus_cap": EARLY_TECH_IMPACT_BONUS_CAP,

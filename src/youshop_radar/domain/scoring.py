@@ -1,4 +1,4 @@
-"""Motor determinístico de sinais e score de risco (0 a 100).
+"""Motor determinístico de sinais, vetor de churn, GMV em risco e score (0 a 100).
 
 Nota de calibração: pesos (40% webhook, 40% vendas, 20% tickets) e limiares
 são hipóteses iniciais a calibrar em piloto com histórico real. A sazonalidade
@@ -19,7 +19,11 @@ from youshop_radar.config import (
     EARLY_TECH_ALERT_MIN_SCORE,
     EARLY_TECH_IMPACT_BONUS_CAP,
     FALSE_ALARM_MAX_SCORE,
+    MOBILE_CHECKOUT_BONUS_POINTS,
+    MOBILE_CHECKOUT_DROP_THRESHOLD_PCT,
     RECENT_WINDOW_DAYS,
+    RECURRING_FAILURE_ALERT_THRESHOLD_PCT,
+    RECURRING_FAILURE_MIN_SCORE,
     REFERENCE_DATE,
     RISK_HIGH_THRESHOLD,
     RISK_MEDIUM_THRESHOLD,
@@ -40,8 +44,13 @@ from youshop_radar.config import (
 from youshop_radar.domain.ports import ProducerRepository
 
 CALIBRATION_NOTE = (
-    "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). "
-    "Pesos, limiares e flag de sazonalidade são hipóteses simuladas para calibração em piloto."
+    "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets, "
+    "com ajuste de atrito mobile e inadimplência recorrente). Pesos, limiares e flag de "
+    "sazonalidade são hipóteses simuladas para calibração em piloto."
+)
+
+NON_AT_RISK_LEVELS = frozenset(
+    {"baixo", "baixo_sazonalidade", "falso_alarme_tecnico", "sem_baseline"}
 )
 
 
@@ -60,6 +69,64 @@ def _select_top_webhook_error(errors_by_category: dict[str, int]) -> str:
     return ranked[0][0]
 
 
+def _compute_critical_webhook_rate(
+    webhook_failure_rate_pct: float, errors_by_category: dict[str, int]
+) -> float:
+    failed_wh = sum(errors_by_category.values())
+    if failed_wh <= 0:
+        return 0.0
+    non_auxiliary_failed = sum(
+        qty for err, qty in errors_by_category.items() if err not in AUXILIARY_WEBHOOK_ERRORS
+    )
+    return (webhook_failure_rate_pct * non_auxiliary_failed) / failed_wh
+
+
+def classify_churn_vector(
+    *,
+    risk_level: str,
+    webhook_failure_rate_pct: float,
+    errors_by_category: dict[str, int],
+    mobile_checkout_drop_pct: float = 0.0,
+    recurring_failure_rate_pct: float = 0.0,
+) -> str:
+    """Classifica o vetor dominante de risco para orientar a ação comercial correta."""
+    if risk_level in NON_AT_RISK_LEVELS:
+        return "monitoramento"
+    if recurring_failure_rate_pct >= RECURRING_FAILURE_ALERT_THRESHOLD_PCT:
+        return "involuntario_recorrencia"
+
+    critical_wh_rate = _compute_critical_webhook_rate(
+        webhook_failure_rate_pct, errors_by_category
+    )
+    has_tech_trigger = (
+        critical_wh_rate >= CRITICAL_WEBHOOK_ALERT_THRESHOLD_PCT
+        or mobile_checkout_drop_pct > MOBILE_CHECKOUT_DROP_THRESHOLD_PCT
+    )
+    if has_tech_trigger:
+        return "involuntario_tecnico"
+    return "comercial_voluntario"
+
+
+def estimate_monthly_revenue_at_risk(
+    *,
+    baseline_weekly_revenue_brl: float,
+    recent_weekly_revenue_brl: float,
+    risk_score: int,
+    risk_level: str,
+) -> tuple[float, float]:
+    """Calcula `(projected_monthly_gmv_brl, monthly_revenue_at_risk_brl)` de forma pura."""
+    base_weekly = (
+        baseline_weekly_revenue_brl
+        if baseline_weekly_revenue_brl > 0
+        else recent_weekly_revenue_brl
+    )
+    projected_monthly_gmv = round(max(0.0, base_weekly) * (30.0 / 7.0), 2)
+    if risk_level in NON_AT_RISK_LEVELS or projected_monthly_gmv <= 0:
+        return projected_monthly_gmv, 0.0
+    revenue_at_risk = round(projected_monthly_gmv * (max(0, min(100, risk_score)) / 100.0), 2)
+    return projected_monthly_gmv, revenue_at_risk
+
+
 def evaluate_risk(
     *,
     webhook_failure_rate_pct: float,
@@ -67,14 +134,13 @@ def evaluate_risk(
     sales_variation_pct: float | None,
     open_critical_tickets: int,
     seasonal_pattern: bool,
+    mobile_checkout_drop_pct: float = 0.0,
+    recurring_failure_rate_pct: float = 0.0,
 ) -> tuple[int, str]:
     """Calcula `(risk_score, risk_level)` de forma pura a partir dos sinais agregados."""
     failed_wh = sum(errors_by_category.values())
-    non_auxiliary_failed = sum(
-        qty for err, qty in errors_by_category.items() if err not in AUXILIARY_WEBHOOK_ERRORS
-    )
-    critical_webhook_rate_pct = (
-        (webhook_failure_rate_pct * non_auxiliary_failed) / failed_wh if failed_wh > 0 else 0.0
+    critical_webhook_rate_pct = _compute_critical_webhook_rate(
+        webhook_failure_rate_pct, errors_by_category
     )
     baseline_status = "ok" if sales_variation_pct is not None else "sem_baseline"
 
@@ -88,6 +154,11 @@ def evaluate_risk(
         + WEIGHT_SALES * sales_subscore
         + WEIGHT_TICKETS * ticket_subscore
     )
+
+    has_mobile_friction = mobile_checkout_drop_pct > MOBILE_CHECKOUT_DROP_THRESHOLD_PCT
+    mobile_bonus = MOBILE_CHECKOUT_BONUS_POINTS if has_mobile_friction else 0
+    has_recurring_failure = recurring_failure_rate_pct >= RECURRING_FAILURE_ALERT_THRESHOLD_PCT
+    raw_score_with_telemetry = min(100, raw_score + mobile_bonus)
 
     sales_is_stable = (
         sales_variation_pct is not None and sales_variation_pct >= SALES_STABLE_FLOOR_PCT
@@ -103,12 +174,16 @@ def evaluate_risk(
         and not has_critical_or_unknown_webhook_alert
         and sales_is_stable
         and open_critical_tickets == 0
+        and not has_mobile_friction
+        and not has_recurring_failure
     )
     is_seasonal_dip = (
         bool(seasonal_pattern)
         and baseline_status == "ok"
         and webhook_failure_rate_pct < SEASONAL_WEBHOOK_MAX_PCT
         and open_critical_tickets == 0
+        and not has_mobile_friction
+        and not has_recurring_failure
     )
 
     severe_floor = 0
@@ -120,6 +195,8 @@ def evaluate_risk(
         severe_floor = max(severe_floor, SEVERE_SALES_DROP_MIN_SCORE)
     if open_critical_tickets >= SEVERE_TICKETS_THRESHOLD:
         severe_floor = max(severe_floor, SEVERE_TICKETS_MIN_SCORE)
+    if has_recurring_failure:
+        severe_floor = max(severe_floor, RECURRING_FAILURE_MIN_SCORE)
 
     if is_technical_false_alarm:
         risk_score = min(raw_score, FALSE_ALARM_MAX_SCORE)
@@ -129,18 +206,31 @@ def evaluate_risk(
             EARLY_TECH_IMPACT_BONUS_CAP,
             round(WEIGHT_SALES * sales_subscore + WEIGHT_TICKETS * ticket_subscore),
         )
-        risk_score = max(raw_score, EARLY_TECH_ALERT_MIN_SCORE + impact_bonus, severe_floor)
+        risk_score = max(
+            raw_score_with_telemetry,
+            EARLY_TECH_ALERT_MIN_SCORE + impact_bonus + mobile_bonus,
+            severe_floor,
+        )
         if risk_score >= RISK_HIGH_THRESHOLD:
             risk_level = "alto"
-        elif (sales_is_stable or baseline_status == "sem_baseline") and open_critical_tickets == 0:
+        elif has_recurring_failure:
+            risk_level = "retencao_financeira"
+        elif (
+            (sales_is_stable or baseline_status == "sem_baseline")
+            and open_critical_tickets == 0
+            and not has_mobile_friction
+        ):
             risk_level = "alerta_tecnico_precoce"
         else:
             risk_level = "medio"
+    elif has_recurring_failure:
+        risk_score = max(raw_score_with_telemetry, severe_floor)
+        risk_level = "alto" if risk_score >= RISK_HIGH_THRESHOLD else "retencao_financeira"
     elif is_seasonal_dip:
         risk_score = min(raw_score, SEASONAL_DIP_MAX_SCORE)
         risk_level = "baixo_sazonalidade"
     else:
-        effective_score = max(raw_score, severe_floor)
+        effective_score = max(raw_score_with_telemetry, severe_floor)
         if baseline_status == "sem_baseline" and effective_score < RISK_MEDIUM_THRESHOLD:
             risk_score = effective_score
             risk_level = "sem_baseline"
@@ -205,6 +295,17 @@ def compute_producer_signals(repo: ProducerRepository, producer_ref: str) -> dic
         open_critical_tickets=open_critical_tickets,
         seasonal_pattern=bool(producer["seasonal_pattern"]),
     )
+    churn_vector = classify_churn_vector(
+        risk_level=risk_level,
+        webhook_failure_rate_pct=webhook_failure_rate_pct,
+        errors_by_category=errors_by_category,
+    )
+    projected_monthly_gmv_brl, monthly_revenue_at_risk_brl = estimate_monthly_revenue_at_risk(
+        baseline_weekly_revenue_brl=baseline_weekly_avg,
+        recent_weekly_revenue_brl=recent_sales["revenue_brl"],
+        risk_score=risk_score,
+        risk_level=risk_level,
+    )
 
     return {
         "producer_id": producer_id,
@@ -214,6 +315,9 @@ def compute_producer_signals(repo: ProducerRepository, producer_ref: str) -> dic
         "active_creators_count": int(producer["active_creators_count"]),
         "risk_score": risk_score,
         "risk_level": risk_level,
+        "churn_vector": churn_vector,
+        "projected_monthly_gmv_brl": projected_monthly_gmv_brl,
+        "monthly_revenue_at_risk_brl": monthly_revenue_at_risk_brl,
         "signals_last_7d": {
             "recent_window_days": RECENT_WINDOW_DAYS,
             "baseline_window_days": BASELINE_WINDOW_DAYS,
@@ -275,19 +379,16 @@ if __name__ == "__main__":
 
     repository = RadarRepository()
     header = (
-        f"{'PRODUTOR':<22} | {'GERENTE':<10} | {'SCORE':>5} | "
-        f"{'NÍVEL':<23} | {'WH%':>5} | {'VENDAS%':>7}"
+        f"{'PRODUTOR':<22} | {'SCORE':>5} | {'NÍVEL':<23} | "
+        f"{'VETOR':<24} | {'R_RISCO (BRL)':>13}"
     )
     print(header)
     print("-" * len(header))
     for mgr in ("mgr_ana", "mgr_carlos"):
         for pid in repository.list_producer_ids_by_manager(mgr):
             sig = compute_producer_signals(repository, pid)
-            s7 = sig["signals_last_7d"]
-            var = s7["sales_variation_vs_baseline_pct"]
-            var_str = f"{var:+7.1f}" if var is not None else "    N/A"
             print(
-                f"{sig['producer_name']:<22} | {sig['manager_id']:<10} | "
-                f"{sig['risk_score']:>5} | {sig['risk_level']:<23} | "
-                f"{s7['webhook_failure_rate_pct']:>5.1f} | {var_str}"
+                f"{sig['producer_name']:<22} | {sig['risk_score']:>5} | "
+                f"{sig['risk_level']:<23} | {sig['churn_vector']:<24} | "
+                f"R$ {sig['monthly_revenue_at_risk_brl']:>10,.2f}"
             )

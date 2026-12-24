@@ -29,7 +29,7 @@ def test_dashboard_json_matches_current_python_engine(repo: RadarRepository) -> 
 
 
 def test_js_scoring_matches_python_on_all_parity_cases() -> None:
-    """Valida que web/js/scoring.js devolve o mesmo score e nível do Python em 100% dos casos."""
+    """Valida que web/js/scoring.js devolve o mesmo score, nível e vetor do Python em 100% dos casos."""
     node_bin = shutil.which("node")
     if node_bin is None:
         pytest.skip("Node.js não disponível no ambiente local para validar web/js/scoring.js.")
@@ -42,9 +42,13 @@ def test_js_scoring_matches_python_on_all_parity_cases() -> None:
         "for (const c of data.parity_cases) {"
         "  const res = evaluateRisk(c, data.scoring_config);"
         "  if (res.risk_score !== c.expected_risk_score ||"
-        "      res.risk_level !== c.expected_risk_level) {"
-        "    mismatches.push({ id: c.id, expected: [c.expected_risk_score, c.expected_risk_level],"
-        "                      got: [res.risk_score, res.risk_level] });"
+        "      res.risk_level !== c.expected_risk_level ||"
+        "      res.churn_vector !== c.expected_churn_vector) {"
+        "    mismatches.push({"
+        "      id: c.id,"
+        "      expected: [c.expected_risk_score, c.expected_risk_level, c.expected_churn_vector],"
+        "      got: [res.risk_score, res.risk_level, res.churn_vector]"
+        "    });"
         "  }"
         "}"
         "if (mismatches.length > 0) {"

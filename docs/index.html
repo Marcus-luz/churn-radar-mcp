@@ -3,13 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YouShop Radar MCP — Protótipo Interativo</title>
+  <title>YouShop Radar MCP — Retenção Preventiva de Produtores</title>
+  <meta name="description" content="Servidor MCP somente leitura para detecção preventiva de risco de produtores: código determinístico para medir, IA para explicar." />
   <style>
     :root {
       --navy: #0B2545;
       --navy-deep: #071930;
-      --navy-card: #13345E;
+      --navy-card: #112D52;
       --lime: #7ED919;
+      --lime-hover: #8EE62B;
       --lime-dark: #3F7A07;
       --lime-soft: #F0FDE4;
       --bg: #F6F8FB;
@@ -19,1082 +21,756 @@
       --muted: #5A6B84;
       --red: #B91C1C;
       --red-soft: #FEF2F2;
-      --amber: #B45309;
-      --amber-soft: #FFFBEB;
+      --amber: #C2410C;
+      --amber-soft: #FFF7ED;
       --blue: #1D4ED8;
       --blue-soft: #EFF6FF;
       --green: #15803D;
       --green-soft: #F0FDF4;
-      --radius: 12px;
-      --shadow: 0 2px 10px rgba(11, 37, 69, 0.06);
+      --radius: 14px;
+      --shadow: 0 4px 18px rgba(11, 37, 69, 0.06);
     }
+
     * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
     body {
       margin: 0;
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      line-height: 1.5;
+      line-height: 1.55;
     }
-    header {
-      background: linear-gradient(135deg, var(--navy-deep), var(--navy));
+
+    .container { max-width: 1140px; margin: 0 auto; padding: 0 20px; }
+
+    /* Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(7, 25, 48, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 64px;
+    }
+    .logo {
+      text-decoration: none;
       color: #fff;
-      padding: 24px 20px 18px;
+      font-weight: 800;
+      font-size: 1.15rem;
+      letter-spacing: -0.02em;
+      white-space: nowrap;
+    }
+    .logo span { color: var(--lime); }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+    }
+    .nav-links a {
+      text-decoration: none;
+      color: #CBD5E1;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: color 0.15s ease;
+    }
+    .nav-links a:hover { color: #fff; }
+    @media (max-width: 780px) {
+      .nav-links { display: none; }
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      text-decoration: none;
+      font-weight: 700;
+      font-size: 0.92rem;
+      padding: 11px 18px;
+      border-radius: 10px;
+      transition: 0.15s ease;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .btn-primary {
+      background: var(--lime);
+      color: var(--navy-deep);
+    }
+    .btn-primary:hover { background: var(--lime-hover); transform: translateY(-1px); }
+    .btn-outline-light {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+      border-color: rgba(255, 255, 255, 0.24);
+    }
+    .btn-outline-light:hover { background: rgba(255, 255, 255, 0.16); }
+    .btn-navy {
+      background: var(--navy);
+      color: #fff;
+    }
+    .btn-navy:hover { background: var(--navy-card); }
+    .btn-sm { padding: 8px 14px; font-size: 0.85rem; }
+
+    /* Hero */
+    .hero {
+      background:
+        radial-gradient(circle at 82% 18%, rgba(126, 217, 25, 0.16), transparent 42%),
+        linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
+      color: #fff;
+      padding: 64px 0 56px;
       border-bottom: 4px solid var(--lime);
     }
-    .container { max-width: 1180px; margin: 0 auto; }
-    .header-top {
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 36px;
+      align-items: center;
+    }
+    @media (max-width: 920px) {
+      .hero-grid { grid-template-columns: 1fr; }
+      .hero { padding: 44px 0 42px; }
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--lime);
+      background: rgba(126, 217, 25, 0.12);
+      border: 1px solid rgba(126, 217, 25, 0.35);
+      padding: 5px 12px;
+      border-radius: 999px;
+      margin-bottom: 18px;
+    }
+    .hero h1 {
+      margin: 0 0 16px;
+      font-size: clamp(2rem, 4vw, 2.95rem);
+      line-height: 1.12;
+      letter-spacing: -0.03em;
+    }
+    .hero h1 span { color: var(--lime); }
+    .hero-sub {
+      margin: 0 0 26px;
+      color: #CBD5E1;
+      font-size: 1.05rem;
+      max-width: 58ch;
+    }
+    .hero-actions {
       display: flex;
       flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 24px;
+    }
+    .hero-note {
+      font-size: 0.84rem;
+      color: #94A3B8;
+    }
+    .hero-note strong { color: #E2E8F0; }
+
+    /* Hero Preview Card */
+    .preview-shell {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 16px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28);
+    }
+    .preview-header {
+      display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 14px;
+      margin-bottom: 14px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      font-size: 0.82rem;
+      color: #CBD5E1;
     }
-    .brand h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.02em; }
-    .brand h1 span { color: var(--lime); }
-    .brand p { margin: 4px 0 0; color: #CBD5E1; font-size: 0.94rem; }
-    .header-links { display: flex; gap: 10px; flex-wrap: wrap; }
-    .btn-link {
-      text-decoration: none;
-      font-size: 0.85rem;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: 8px;
-      border: 1px solid rgba(255,255,255,0.25);
-      color: #fff;
-      background: rgba(255,255,255,0.08);
-    }
-    .btn-link:hover { background: rgba(255,255,255,0.16); }
-    .btn-link.primary { background: var(--lime); color: var(--navy-deep); border-color: var(--lime); }
-
-    .honesty-strip {
-      margin-top: 16px;
-      padding: 10px 14px;
-      border-radius: 10px;
-      background: rgba(255, 255, 255, 0.08);
-      border: 1px solid rgba(126, 217, 25, 0.35);
+    .preview-header strong { color: #fff; font-size: 0.9rem; }
+    .preview-row {
       display: flex;
-      flex-wrap: wrap;
-      gap: 12px 20px;
-      font-size: 0.83rem;
-      color: #E2E8F0;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: rgba(7, 25, 48, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
     }
-    .tag {
+    .preview-row:last-of-type { margin-bottom: 12px; }
+    .preview-name { font-weight: 700; font-size: 0.9rem; color: #fff; }
+    .preview-meta { font-size: 0.77rem; color: #94A3B8; margin-top: 2px; }
+    .pill {
       display: inline-block;
       font-size: 0.72rem;
       font-weight: 700;
-      padding: 2px 8px;
+      padding: 3px 8px;
       border-radius: 999px;
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
-      vertical-align: middle;
-      margin-right: 4px;
+      white-space: nowrap;
     }
-    .tag-real { background: var(--lime); color: var(--navy-deep); }
-    .tag-sim { background: #FDE68A; color: #78350F; }
-    .tag-ext { background: #BFDBFE; color: #1E3A8A; }
+    .pill-high { background: var(--red-soft); color: var(--red); }
+    .pill-warn { background: var(--amber-soft); color: var(--amber); }
+    .pill-blue { background: var(--blue-soft); color: var(--blue); }
+    .score-chip {
+      font-weight: 800;
+      font-size: 0.92rem;
+      min-width: 38px;
+      text-align: center;
+      padding: 4px 8px;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.1);
+      color: #fff;
+    }
+    .preview-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+      color: #94A3B8;
+    }
+    .preview-footer a {
+      color: var(--lime);
+      text-decoration: none;
+      font-weight: 700;
+    }
+    .preview-footer a:hover { text-decoration: underline; }
 
-    nav.tabs {
+    /* Proof Strip */
+    .proof-strip {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      z-index: 20;
+      padding: 22px 0;
     }
-    .tabs-inner {
-      display: flex;
-      gap: 6px;
-      overflow-x: auto;
-      padding: 10px 20px;
-      max-width: 1180px;
-      margin: 0 auto;
+    .proof-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
     }
-    .tab-btn {
-      border: 1px solid var(--border);
-      background: var(--bg);
+    @media (max-width: 820px) {
+      .proof-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .proof-item strong {
+      display: block;
+      font-size: 1.35rem;
       color: var(--navy);
-      font-weight: 600;
-      font-size: 0.9rem;
-      padding: 9px 15px;
-      border-radius: 9px;
-      cursor: pointer;
-      white-space: nowrap;
-      transition: 0.15s ease;
+      letter-spacing: -0.02em;
     }
-    .tab-btn:hover { border-color: var(--navy); }
-    .tab-btn.active {
-      background: var(--navy);
-      color: #fff;
-      border-color: var(--navy);
+    .proof-item span {
+      font-size: 0.84rem;
+      color: var(--muted);
     }
 
-    main { max-width: 1180px; margin: 22px auto 48px; padding: 0 20px; }
-    .panel { display: none; }
-    .panel.active { display: block; }
+    /* Sections */
+    section.block { padding: 56px 0; }
+    section.block.alt {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    .section-head { max-width: 680px; margin-bottom: 30px; }
+    .section-kicker {
+      font-size: 0.78rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--lime-dark);
+      margin-bottom: 6px;
+    }
+    .section-head h2 {
+      margin: 0 0 10px;
+      font-size: clamp(1.45rem, 2.6vw, 2rem);
+      color: var(--navy);
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .section-head p { margin: 0; color: var(--muted); font-size: 0.98rem; }
+
+    /* Grids & Cards */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+    @media (max-width: 960px) {
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 780px) {
+      .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+    }
 
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 18px 20px;
+      padding: 20px 22px;
       box-shadow: var(--shadow);
-      margin-bottom: 18px;
     }
-    .card h2, .card h3 { margin: 0 0 8px; color: var(--navy); }
-    .card h2 { font-size: 1.2rem; }
-    .card h3 { font-size: 1.02rem; }
-    .subtext { margin: 0 0 14px; color: var(--muted); font-size: 0.9rem; }
-
-    .grid-2 { display: grid; grid-template-columns: 1.05fr 1fr; gap: 18px; align-items: start; }
-    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-    @media (max-width: 900px) {
-      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    section.block.alt .card { background: var(--bg); box-shadow: none; }
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 1.05rem;
+      color: var(--navy);
+    }
+    .card p { margin: 0; font-size: 0.91rem; color: var(--muted); }
+    .card-highlight {
+      border-color: var(--navy);
+      box-shadow: inset 0 4px 0 var(--lime), var(--shadow);
     }
 
-    /* Manager bar */
-    .manager-bar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      padding: 14px 18px;
+    .area-tag {
+      display: inline-block;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      background: var(--blue-soft);
+      color: var(--blue);
+    }
+    .area-tag.alert { background: var(--red-soft); color: var(--red); }
+
+    /* Cascade bar */
+    .cascade {
+      margin-top: 20px;
       background: var(--navy);
       color: #fff;
       border-radius: var(--radius);
-      margin-bottom: 18px;
-    }
-    .manager-bar label { font-size: 0.85rem; color: #CBD5E1; margin-right: 8px; font-weight: 600; }
-    select, input[type="text"] {
-      font-family: inherit;
-      font-size: 0.9rem;
-      padding: 8px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #fff;
-      color: var(--text);
-    }
-
-    /* Badges for risk_level */
-    .badge {
-      display: inline-block;
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-    .lvl-alto { background: var(--red-soft); color: var(--red); border: 1px solid #FECACA; }
-    .lvl-medio { background: var(--amber-soft); color: var(--amber); border: 1px solid #FDE68A; }
-    .lvl-alerta_tecnico_precoce { background: #FFF7ED; color: #C2410C; border: 1px solid #FED7AA; }
-    .lvl-falso_alarme_tecnico { background: var(--blue-soft); color: var(--blue); border: 1px solid #BFDBFE; }
-    .lvl-baixo_sazonalidade { background: #F3E8FF; color: #6B21A8; border: 1px solid #E9D5FF; }
-    .lvl-sem_baseline { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
-    .lvl-baixo { background: var(--green-soft); color: var(--green); border: 1px solid #BBF7D0; }
-
-    /* Producer list */
-    .producer-row {
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 10px;
-      cursor: pointer;
-      transition: 0.15s ease;
-      background: #fff;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-    }
-    .producer-row:hover { border-color: var(--navy); background: #FAFBFD; }
-    .producer-row.selected {
-      border-color: var(--navy);
-      box-shadow: inset 4px 0 0 var(--lime);
-      background: #F4F9FF;
-    }
-    .prod-title { font-weight: 700; color: var(--navy); font-size: 0.98rem; }
-    .prod-reason { font-size: 0.85rem; color: var(--muted); margin-top: 3px; }
-    .score-pill {
-      min-width: 54px;
-      text-align: center;
-      font-weight: 800;
-      font-size: 1.05rem;
-      padding: 6px 10px;
-      border-radius: 10px;
-      background: var(--bg);
-      color: var(--navy);
-      border: 1px solid var(--border);
-    }
-
-    /* Metrics strip */
-    .metrics-grid {
+      padding: 18px 22px;
       display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 10px;
-      margin: 12px 0 16px;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
     }
-    .metric-box {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 12px;
+    @media (max-width: 820px) {
+      .cascade { grid-template-columns: 1fr; }
     }
-    .metric-box .k { font-size: 0.76rem; color: var(--muted); text-transform: uppercase; font-weight: 700; }
-    .metric-box .v { font-size: 1.2rem; font-weight: 800; color: var(--navy); margin-top: 2px; }
-    .metric-box .s { font-size: 0.8rem; color: var(--muted); }
+    .cascade-step small {
+      display: block;
+      color: var(--lime);
+      font-weight: 800;
+      font-size: 0.74rem;
+      text-transform: uppercase;
+      margin-bottom: 3px;
+    }
+    .cascade-step strong { display: block; font-size: 0.93rem; margin-bottom: 2px; }
+    .cascade-step span { font-size: 0.82rem; color: #CBD5E1; }
 
-    /* Cross-portfolio security tester */
-    .security-box {
-      border: 1px solid #FECACA;
-      background: #FFFDFD;
-    }
-    .btn-sm {
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--navy);
-      font-weight: 600;
-      font-size: 0.82rem;
-      padding: 6px 11px;
-      border-radius: 8px;
-      cursor: pointer;
-    }
-    .btn-sm:hover { background: #E2E8F0; }
-    .btn-sm.danger { border-color: #FCA5A5; background: var(--red-soft); color: var(--red); }
-    .refusal-box {
-      margin-top: 12px;
-      padding: 12px 14px;
-      border-radius: 9px;
-      background: var(--red-soft);
-      border: 1px solid #FCA5A5;
-      color: var(--red);
-      font-size: 0.88rem;
-      display: none;
-    }
-    .refusal-box code { background: rgba(185, 28, 28, 0.1); padding: 2px 5px; border-radius: 4px; }
-
-    /* Simulator */
-    .control-group { margin-bottom: 14px; }
-    .control-group label {
-      display: flex;
-      justify-content: space-between;
-      font-size: 0.88rem;
-      font-weight: 600;
-      color: var(--navy);
-      margin-bottom: 4px;
-    }
-    input[type="range"] { width: 100%; accent-color: var(--navy); }
-    .preset-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
-    .sim-result-score {
-      font-size: 2.8rem;
-      font-weight: 900;
-      color: var(--navy);
-      line-height: 1;
-    }
-    .parity-badge {
+    /* Architecture steps */
+    .step-num {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
-      font-size: 0.82rem;
-      font-weight: 700;
-      padding: 6px 12px;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
       border-radius: 8px;
-      background: var(--green-soft);
-      color: var(--green);
-      border: 1px solid #86EFAC;
+      background: var(--navy);
+      color: var(--lime);
+      font-weight: 800;
+      font-size: 0.88rem;
+      margin-bottom: 12px;
     }
-    .parity-badge.fail { background: var(--red-soft); color: var(--red); border-color: #FCA5A5; }
+    .split-box {
+      margin-top: 20px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 780px) { .split-box { grid-template-columns: 1fr; } }
+    .check-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+    .check-list li { margin-bottom: 7px; }
+    .check-list code {
+      background: #E2E8F0;
+      color: var(--navy-deep);
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-size: 0.83rem;
+    }
 
-    /* Replay section */
-    .scene-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
-    .scene-btn {
+    /* Demo module cards */
+    .demo-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-decoration: none;
+      color: inherit;
+      background: var(--surface);
       border: 1px solid var(--border);
-      background: #fff;
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: 0.16s ease;
+      box-shadow: var(--shadow);
+    }
+    .demo-card:hover {
+      border-color: var(--navy);
+      transform: translateY(-2px);
+    }
+    .demo-card h3 { margin: 8px 0 6px; color: var(--navy); font-size: 1rem; }
+    .demo-card p { margin: 0 0 14px; font-size: 0.88rem; color: var(--muted); }
+    .demo-go {
+      font-size: 0.85rem;
+      font-weight: 700;
       color: var(--navy);
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 0.84rem;
-      font-weight: 600;
-      cursor: pointer;
     }
-    .scene-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
-    .chat-user {
-      background: var(--blue-soft);
-      border: 1px solid #BFDBFE;
-      border-radius: 10px;
-      padding: 12px 14px;
-      margin-bottom: 12px;
-    }
-    .chat-ai {
-      background: #fff;
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--lime);
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 12px;
-    }
-    .audit-pill {
-      display: inline-block;
-      font-size: 0.8rem;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: var(--green-soft);
-      color: var(--green);
-      border: 1px solid #86EFAC;
-      margin-bottom: 10px;
-    }
-    details.xray {
-      border: 1px solid var(--border);
-      border-radius: 9px;
-      background: #F8FAFC;
-      padding: 10px 14px;
-    }
-    details.xray summary { cursor: pointer; font-weight: 700; color: var(--navy); font-size: 0.88rem; }
-    pre.json-pre {
-      background: var(--navy-deep);
-      color: #E2E8F0;
-      padding: 12px;
-      border-radius: 8px;
-      overflow-x: auto;
-      font-size: 0.78rem;
-      line-height: 1.45;
-    }
+    .demo-card:hover .demo-go { color: var(--lime-dark); }
 
-    /* Tables inside markdown & diagnosis */
-    table.clean-table {
-      width: 100%;
-      border-collapse: collapse;
-      margin: 10px 0;
-      font-size: 0.86rem;
+    /* Final CTA */
+    .cta-box {
+      background: linear-gradient(135deg, var(--navy-deep), var(--navy));
+      color: #fff;
+      border-radius: 18px;
+      padding: 36px 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-left: 6px solid var(--lime);
     }
-    table.clean-table th, table.clean-table td {
-      border: 1px solid var(--border);
-      padding: 8px 10px;
-      text-align: left;
-      vertical-align: top;
-    }
-    table.clean-table th { background: var(--navy); color: #fff; font-weight: 600; }
-    table.clean-table tr:nth-child(even) td { background: #F8FAFC; }
+    .cta-box h2 { margin: 0 0 6px; font-size: 1.55rem; }
+    .cta-box p { margin: 0; color: #CBD5E1; font-size: 0.95rem; max-width: 58ch; }
 
-    .svg-wrap {
-      width: 100%;
-      overflow-x: auto;
-      background: #FCFDFE;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px;
-    }
     footer {
       text-align: center;
-      font-size: 0.82rem;
+      font-size: 0.83rem;
       color: var(--muted);
-      padding: 20px;
+      padding: 24px 20px;
       border-top: 1px solid var(--border);
       background: var(--surface);
     }
+    footer a { color: var(--navy); font-weight: 600; text-decoration: none; }
+    footer a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
-  <header>
-    <div class="container">
-      <div class="header-top">
-        <div class="brand">
-          <h1>YouShop <span>Radar</span> MCP</h1>
-          <p>Detecção preventiva de risco de produtores para o Comercial — código determinístico para medir, IA para explicar.</p>
-        </div>
-        <div class="header-links">
-          <a class="btn-link primary" href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">Repositório GitHub (Código + CI)</a>
-        </div>
-      </div>
-      <div class="honesty-strip">
-        <div><span class="tag tag-real">Real</span> Servidor MCP Python v2 (stdio, somente leitura), regras de score, Allowlist e testes automatizados no CI.</div>
-        <div><span class="tag tag-sim">Simulado</span> Base sintética (seed=42, 9 produtores), simulador em JS (paridade testada) e conversa gravada sem chave de API no navegador.</div>
-      </div>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="logo" href="#">YouShop <span>Radar</span> MCP</a>
+      <nav class="nav-links" aria-label="Seções da página">
+        <a href="#problema">O Problema</a>
+        <a href="#arquitetura">Arquitetura</a>
+        <a href="#seguranca">Limites & Segurança</a>
+        <a href="#explorar">O que testar</a>
+      </nav>
+      <a class="btn btn-primary btn-sm" href="./demo.html">Abrir Demonstração →</a>
     </div>
   </header>
 
-  <nav class="tabs" aria-label="Navegação do protótipo">
-    <div class="tabs-inner">
-      <button class="tab-btn active" data-tab="painel">1. Painel do Gerente &amp; Isolamento</button>
-      <button class="tab-btn" data-tab="simulador">2. Simulador de Regras</button>
-      <button class="tab-btn" data-tab="replay">3. Conversa com a IA (Replay MCP)</button>
-      <button class="tab-btn" data-tab="diagnostico">4. Diagnóstico, Limites &amp; Piloto</button>
-    </div>
-  </nav>
-
   <main>
-    <!-- ABA 1: PAINEL DO GERENTE + DETALHE SVG + TROCA DE GERENTE -->
-    <section id="tab-painel" class="panel active">
-      <div class="manager-bar">
+    <!-- HERO -->
+    <section class="hero">
+      <div class="container hero-grid">
         <div>
-          <label for="managerSelect">Sessão autenticada (SESSION_MANAGER_ID):</label>
-          <select id="managerSelect"></select>
+          <div class="eyebrow">Retenção Preventiva · Model Context Protocol</div>
+          <h1>Enxergue o risco <span>antes</span> que o produtor decida sair.</h1>
+          <p class="hero-sub">
+            O <strong>YouShop Radar</strong> é um protótipo de servidor MCP somente leitura que conecta sinais espalhados entre Tecnologia, Atendimento e Vendas para dar clareza ao time Comercial — <strong>código determinístico para medir, IA para explicar</strong>.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="./demo.html">Testar Demo Interativa →</a>
+            <a class="btn btn-outline-light" href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">Ver Código & Testes (GitHub)</a>
+          </div>
+          <div class="hero-note">
+            Abre direto no navegador · <strong>Sem instalação</strong> · <strong>Sem chave de API exposta</strong> · Base sintética transparente.
+          </div>
         </div>
-        <div style="font-size:0.84rem; color:#CBD5E1;">
-          Dados exportados diretamente do motor Python (<code style="color:var(--lime);">dashboard_data.json</code>) · Data ref.: <strong id="refDateLabel">19/11/2026</strong>
+
+        <aside class="preview-shell" aria-label="Prévia da carteira priorizada">
+          <div class="preview-header">
+            <strong>Quem precisa de atenção hoje?</strong>
+            <span>Carteira A · Motor Python</span>
+          </div>
+          <div class="preview-row">
+            <div>
+              <div class="preview-name">Aurora Cosméticos</div>
+              <div class="preview-meta">Webhook 32,1% · Vendas -40,1% · 2 tickets críticos</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="pill pill-high">Risco alto</span>
+              <span class="score-chip">93</span>
+            </div>
+          </div>
+          <div class="preview-row">
+            <div>
+              <div class="preview-name">NutriMax Suplementos</div>
+              <div class="preview-meta">Timeout checkout Pix · Vendas -31,9% · 2 tickets</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="pill pill-high">Risco alto</span>
+              <span class="score-chip">83</span>
+            </div>
+          </div>
+          <div class="preview-row">
+            <div>
+              <div class="preview-name">VitaPulse Saúde</div>
+              <div class="preview-meta">Assinatura inválida (23,8%) antes da queda de vendas</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="pill pill-warn">Alerta precoce</span>
+              <span class="score-chip">56</span>
+            </div>
+          </div>
+          <div class="preview-row">
+            <div>
+              <div class="preview-name">CodeMaster Cursos</div>
+              <div class="preview-meta">Endpoint auxiliar offline · filtrado contra ruído</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="pill pill-blue">Falso alarme</span>
+              <span class="score-chip">38</span>
+            </div>
+          </div>
+          <div class="preview-footer">
+            <span>Dados sintéticos (seed=42 · ref. 19/11/2026)</span>
+            <a href="./demo.html#painel">Abrir painel completo →</a>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- FAIXA DE CREDIBILIDADE -->
+    <div class="proof-strip">
+      <div class="container proof-grid">
+        <div class="proof-item">
+          <strong>0–100 fixo</strong>
+          <span>Score calculado em Python sem alucinação de LLM</span>
+        </div>
+        <div class="proof-item">
+          <strong>33 testes no CI</strong>
+          <span>Regras, bordas, segurança entre carteiras e replay</span>
+        </div>
+        <div class="proof-item">
+          <strong>14/14 paridade</strong>
+          <span>Simulador web validado contra o motor Python</span>
+        </div>
+        <div class="proof-item">
+          <strong>Read-Only</strong>
+          <span>Revisão humana obrigatória e bloqueio de PII na fonte</span>
         </div>
       </div>
+    </div>
 
-      <div class="grid-2">
-        <div>
-          <div class="card">
-            <h2>Quem precisa de atenção hoje?</h2>
-            <p class="subtext">Carteira ordenada por prioridade determinística. Clique em um produtor para abrir os sinais e a evolução semanal.</p>
-            <div id="portfolioList"></div>
-          </div>
-
-          <div class="card security-box">
-            <h3>Teste de isolamento entre carteiras (Anti-Enumeração)</h3>
-            <p class="subtext">Tente consultar um produtor de outra carteira ou um nome inexistente. O servidor devolve a mesma recusa para não revelar clientes alheios.</p>
-            <div class="preset-row" id="crossPortfolioButtons"></div>
-            <div style="display:flex; gap:8px; flex-wrap:wrap;">
-              <input type="text" id="customLookupInput" placeholder="Ex.: EmpresaInexistente ou outro produtor" style="flex:1; min-width:200px;" />
-              <button class="btn-sm" id="customLookupBtn">Testar consulta</button>
-            </div>
-            <div id="refusalBox" class="refusal-box"></div>
-          </div>
+    <!-- PROBLEMA -->
+    <section id="problema" class="block">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">01 · O Problema</div>
+          <h2>O ponto cego entre áreas antes do cancelamento</h2>
+          <p>Os sinais de risco de um produtor costumam aparecer dias antes da saída, mas ficam fragmentados em silos e ninguém os conecta a tempo de agir.</p>
         </div>
 
-        <div>
-          <div class="card" id="detailCard">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
-              <div>
-                <h2 id="detailName" style="margin-bottom:4px;">Selecione um produtor</h2>
-                <div id="detailMeta" class="subtext" style="margin-bottom:0;"></div>
-              </div>
-              <div id="detailLevelBadge"></div>
-            </div>
+        <div class="grid-3">
+          <article class="card">
+            <span class="area-tag">Tecnologia</span>
+            <h3>Logs técnicos isolados</h3>
+            <p>Enxerga erros pontuais de webhook (401/504) ou instabilidade sob pressão de incidentes, sem visibilidade do impacto comercial na carteira.</p>
+          </article>
+          <article class="card">
+            <span class="area-tag">Atendimento</span>
+            <h3>Chamados reativos</h3>
+            <p>Trata dúvidas sobre checkout, integrações e vendas de forma isolada, sem cruzar automaticamente com falhas silenciosas da semana.</p>
+          </article>
+          <article class="card card-highlight">
+            <span class="area-tag alert">Comercial · Quem mais sente</span>
+            <h3>Retenção no escuro</h3>
+            <p>Precisa agir antes que alguém deixe a plataforma, mas só enxerga o quadro completo quando o produtor já decidiu migrar.</p>
+          </article>
+        </div>
 
-            <div class="metrics-grid" id="detailMetrics"></div>
-
-            <h3 style="margin-top:8px;">Evolução semanal (últimas 4 semanas — SVG)</h3>
-            <p class="subtext" style="margin-bottom:8px;">Barras azuis: volume de pedidos pagos · Linha vermelha: taxa de falha de webhook (%).</p>
-            <div class="svg-wrap" id="weeklySvgContainer"></div>
-            <div id="weeklyTableContainer" style="margin-top:12px;"></div>
+        <div class="cascade" aria-label="Efeito em cascata da falha silenciosa">
+          <div class="cascade-step">
+            <small>Passo 01</small>
+            <strong>Falha silenciosa</strong>
+            <span>Webhook 401/504 ou erro no checkout/Pix.</span>
+          </div>
+          <div class="cascade-step">
+            <small>Passo 02</small>
+            <strong>Queda na conversão</strong>
+            <span>Vendas caem em plena janela de lançamento.</span>
+          </div>
+          <div class="cascade-step">
+            <small>Passo 03</small>
+            <strong>Creator desconfia</strong>
+            <span>Atribuição de comissão falha junto com o evento.</span>
+          </div>
+          <div class="cascade-step">
+            <small>Passo 04</small>
+            <strong>Churn evitável</strong>
+            <span>Perda de receita recorrente e custo alto de reconquista.</span>
           </div>
         </div>
       </div>
     </section>
 
-    <!-- ABA 2: SIMULADOR -->
-    <section id="tab-simulador" class="panel">
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
-          <div>
-            <h2>Simulador do motor determinístico <span class="tag tag-sim">Navegador JS</span></h2>
-            <p class="subtext" style="margin-bottom:0;">Ajuste os sinais para testar ao vivo como o Radar diferencia risco alto, alerta técnico precoce, erros mistos e falso alarme.</p>
-          </div>
-          <div id="parityBadge" class="parity-badge">Verificando paridade Python ↔ JS...</div>
+    <!-- ARQUITETURA -->
+    <section id="arquitetura" class="block alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">02 · A Solução</div>
+          <h2>Código para medir. IA para explicar.</h2>
+          <p>Em vez de mais um chatbot de FAQ reativo ou um painel de BI passivo, o servidor MCP cruza sinais das três áreas e entrega contexto acionável com revisão humana.</p>
         </div>
 
-        <div class="preset-row">
-          <button class="btn-sm" data-preset="risco_alto_aurora">Risco alto (Aurora)</button>
-          <button class="btn-sm" data-preset="alerta_precoce_vitapulse">Alerta precoce</button>
-          <button class="btn-sm" data-preset="erros_mistos_aux_e_critico">Erros mistos (aux + crítico)</button>
-          <button class="btn-sm" data-preset="falso_alarme_codemaster">Falso alarme técnico</button>
-          <button class="btn-sm" data-preset="critico_com_ticket_aberto">Crítico + 1 ticket</button>
-          <button class="btn-sm" data-preset="sazonalidade_gestaopro">Sazonalidade</button>
-          <button class="btn-sm" data-preset="sem_baseline">Sem baseline</button>
+        <div class="grid-4">
+          <article class="card">
+            <div class="step-num">1</div>
+            <h3>Coleta somente leitura</h3>
+            <p>Lê webhooks (7 dias), variação de vendas vs. baseline (21 dias) e tickets críticos abertos de qualquer idade.</p>
+          </article>
+          <article class="card">
+            <div class="step-num">2</div>
+            <h3>Score determinístico</h3>
+            <p>Calcula risco de 0 a 100 em código fixo, filtra ruído auxiliar e aplica piso para sinais fortes isolados.</p>
+          </article>
+          <article class="card">
+            <div class="step-num">3</div>
+            <h3>Correlação via MCP</h3>
+            <p>A IA consulta as ferramentas MCP e traduz sinais técnicos em hipóteses claras ("pode indicar") para o Comercial.</p>
+          </article>
+          <article class="card">
+            <div class="step-num">4</div>
+            <h3>Rascunho consultivo</h3>
+            <p>Propõe abordagem em português natural (sem jargão ou código de erro). O gerente revisa e decide se envia.</p>
+          </article>
+        </div>
+
+        <div class="split-box">
+          <div class="card">
+            <h3>Onde NÃO usamos IA (código determinístico)</h3>
+            <ul class="check-list">
+              <li><strong>Matemática auditável:</strong> pesos, taxa crítica (≥ 10%) e pisos de severidade (queda ≥ 30% ou ≥ 3 tickets) rodam fora do modelo.</li>
+              <li><strong>Filtro contra fadiga de alerta:</strong> erro em endpoint auxiliar não gera falso alarme; contas novas ficam marcadas como <code>sem_baseline</code>.</li>
+              <li><strong>Segurança rígida:</strong> isolamento por carteira e bloqueio de dados pessoais aplicados antes de qualquer chamada ao LLM.</li>
+            </ul>
+          </div>
+          <div class="card">
+            <h3>Onde a IA entra com valor real</h3>
+            <ul class="check-list">
+              <li><strong>Tradução sem jargão:</strong> transforma códigos técnicos de integração em conversa prática de cuidado ao cliente.</li>
+              <li><strong>Visão unificada sob demanda:</strong> o gerente pergunta em linguagem natural e o servidor MCP orquestra as consultas.</li>
+              <li><strong>Auditoria anti-alucinação:</strong> validação tipada impede publicar resposta com número ou código fora do payload MCP.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEGURANÇA E TRANSPARÊNCIA -->
+    <section id="seguranca" class="block">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">03 · Guardrails & Honestidade Técnica</div>
+          <h2>Separação explícita entre o que é real e o que é simulado</h2>
+          <p>Reconhecer onde a IA falha e deixar claros os limites do protótipo faz parte da arquitetura desde o primeiro commit.</p>
         </div>
 
         <div class="grid-2">
+          <article class="card">
+            <h3>Travas já implementadas no protótipo</h3>
+            <ul class="check-list">
+              <li><strong>Human-in-the-loop (somente leitura):</strong> nunca altera contas nem dispara mensagens automaticamente.</li>
+              <li><strong>Anti-enumeração de carteira:</strong> produtores de outras carteiras ou inexistentes retornam a mesma recusa padronizada (<code>PRODUCER_UNAVAILABLE</code>).</li>
+              <li><strong>Privacidade na fonte:</strong> e-mails, CPF/CNPJ e segredos de webhook nunca saem do banco nem chegam à IA.</li>
+              <li><strong>Zero credenciais no navegador:</strong> a versão web não expõe chave de API; o replay da IA é pré-auditado no CI.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Limites declarados antes de produção</h3>
+            <ul class="check-list">
+              <li><strong>Base sintética:</strong> 9 produtores em 2 carteiras (<code>seed=42</code>, data fixa 19/11/2026) com pesos hipotéticos para calibrar em piloto.</li>
+              <li><strong>Identidade corporativa:</strong> hoje usa <code>SESSION_MANAGER_ID</code> local; em produção evolui para OAuth 2.1 / JWT e RBAC por escopo.</li>
+              <li><strong>Governança do provedor de IA:</strong> API externa (Groq) usada apenas com dados sintéticos; clientes reais exigem DPA ou inferência controlada.</li>
+              <li><strong>Uso justo:</strong> ferramenta desenhada para apoiar retenção consultiva, nunca para punir produtores.</li>
+            </ul>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- O QUE TESTAR NA DEMO -->
+    <section id="explorar" class="block alt">
+      <div class="container">
+        <div class="section-head">
+          <div class="section-kicker">04 · Protótipo Interativo</div>
+          <h2>O que você pode testar agora no navegador</h2>
+          <p>Escolha um módulo para ir direto à aba correspondente ou comece pelo fluxo completo do painel.</p>
+        </div>
+
+        <div class="grid-4">
+          <a class="demo-card" href="./demo.html#painel">
+            <div>
+              <div class="step-num">1</div>
+              <h3>Painel & Isolamento</h3>
+              <p>Explore a carteira priorizada, gráfico semanal SVG e teste a recusa ao consultar clientes de outra carteira.</p>
+            </div>
+            <span class="demo-go">Abrir Painel →</span>
+          </a>
+
+          <a class="demo-card" href="./demo.html#simulador">
+            <div>
+              <div class="step-num">2</div>
+              <h3>Simulador de Regras</h3>
+              <p>Mova os sliders de webhook, vendas e tickets para ver o motor reagir ao vivo com paridade Python ↔ JS (14/14).</p>
+            </div>
+            <span class="demo-go">Testar Simulador →</span>
+          </a>
+
+          <a class="demo-card" href="./demo.html#replay">
+            <div>
+              <div class="step-num">3</div>
+              <h3>Replay MCP + Raio-X</h3>
+              <p>Veja 5 cenas gravadas da IA conversando com o gerente e inspecione o JSON completo das chamadas de ferramentas.</p>
+            </div>
+            <span class="demo-go">Inspecionar Replay →</span>
+          </a>
+
+          <a class="demo-card" href="./demo.html#diagnostico">
+            <div>
+              <div class="step-num">4</div>
+              <h3>Diagnóstico & Piloto</h3>
+              <p>Consulte as fontes verificadas da pesquisa, os limites declarados e o desenho do piloto controlado de 4 a 6 semanas.</p>
+            </div>
+            <span class="demo-go">Ver Diagnóstico →</span>
+          </a>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA FINAL -->
+    <section class="block">
+      <div class="container">
+        <div class="cta-box">
           <div>
-            <div class="control-group">
-              <label for="simWebhookRate">Taxa de falha de webhook (7 dias) <span id="simWebhookRateVal">23.8%</span></label>
-              <input type="range" id="simWebhookRate" min="0" max="60" step="0.1" value="23.8" />
-            </div>
-
-            <div class="control-group">
-              <label for="simErrorType">Tipo de erro de webhook predominante / composição</label>
-              <select id="simErrorType" style="width:100%;">
-                <option value="assinatura_invalida">assinatura_invalida (crítico)</option>
-                <option value="timeout_checkout_pix">timeout_checkout_pix (crítico)</option>
-                <option value="misto">Misto: 27 auxiliares + 20 assinatura_invalida (crítico)</option>
-                <option value="erro_nao_catalogado">erro_nao_catalogado (desconhecido → tratado como crítico)</option>
-                <option value="endpoint_analytics_offline">endpoint_analytics_offline (100% auxiliar)</option>
-              </select>
-            </div>
-
-            <div class="control-group">
-              <label for="simSalesVar">Variação de vendas vs. baseline (21 dias) <span id="simSalesVarVal">-1.0%</span></label>
-              <input type="range" id="simSalesVar" min="-50" max="20" step="0.1" value="-1.0" />
-              <label style="font-weight:500; justify-content:flex-start; gap:8px; margin-top:6px; cursor:pointer;">
-                <input type="checkbox" id="simNoBaseline" /> Conta nova sem histórico nos 21 dias anteriores (sem_baseline)
-              </label>
-            </div>
-
-            <div class="control-group">
-              <label for="simTickets">Tickets críticos abertos (qualquer idade) <span id="simTicketsVal">0</span></label>
-              <input type="range" id="simTickets" min="0" max="5" step="1" value="0" />
-            </div>
-
-            <div class="control-group">
-              <label style="font-weight:500; justify-content:flex-start; gap:8px; cursor:pointer;">
-                <input type="checkbox" id="simSeasonal" /> Padrão sazonal conhecido (flag simulada)
-              </label>
-            </div>
+            <h2>Dados conectados para enxergar antes.</h2>
+            <p>Pessoas no controle para cuidar melhor. Explore o protótipo interativo completo ou audite o servidor MCP e os 33 testes no GitHub.</p>
           </div>
-
-          <div class="card" style="background:var(--bg); margin-bottom:0;">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-              <div>
-                <div style="font-size:0.78rem; font-weight:700; color:var(--muted); text-transform:uppercase;">Score Calculado</div>
-                <div class="sim-result-score" id="simScoreOut">--</div>
-              </div>
-              <div id="simLevelOut"></div>
-            </div>
-            <p id="simReasonOut" style="margin:12px 0; font-size:0.92rem; color:var(--text);"></p>
-            <div class="metrics-grid" style="margin-bottom:0;">
-              <div class="metric-box"><div class="k">Subscore Webhook (40%)</div><div class="v" id="subWh">--</div></div>
-              <div class="metric-box"><div class="k">Subscore Vendas (40%)</div><div class="v" id="subSales">--</div></div>
-              <div class="metric-box"><div class="k">Subscore Tickets (20%)</div><div class="v" id="subTkt">--</div></div>
-              <div class="metric-box"><div class="k">Status da Regra</div><div class="v" style="font-size:0.95rem;" id="subRuleMode">Determinístico</div></div>
-            </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;">
+            <a class="btn btn-primary" href="./demo.html">Iniciar Demonstração →</a>
+            <a class="btn btn-outline-light" href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">GitHub + CI</a>
           </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ABA 3: REPLAY GRAVADO COM A IA -->
-    <section id="tab-replay" class="panel">
-      <div class="card">
-        <h2>Conversa real gravada com o servidor MCP <span class="tag tag-sim">Replay sem chave no browser</span></h2>
-        <p class="subtext" id="replayMetaText">Carregando sessão gravada de docs/replay_data.json...</p>
-        <div class="scene-list" id="sceneButtons"></div>
-        <div id="sceneContainer"></div>
-      </div>
-    </section>
-
-    <!-- ABA 4: DIAGNÓSTICO, LIMITES E PILOTO -->
-    <section id="tab-diagnostico" class="panel">
-      <div class="card">
-        <h2>Pesquisa de Diagnóstico <span class="tag tag-ext">Fontes verificadas — separadas dos dados simulados</span></h2>
-        <p class="subtext">Cada fonte abaixo foi aberta e conferida diretamente no material oficial do desafio, nas páginas públicas da YouShop e no benchmark do Baymard Institute.</p>
-        <table class="clean-table">
-          <thead>
-            <tr>
-              <th>Fonte verificada</th>
-              <th>Referência direta / acesso</th>
-              <th>Evidência literal confirmada</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td><strong>Material oficial do desafio</strong> (YouShop 2027)</td>
-              <td><code>Desafio de Inovação – Programa de Estágio YouShop 2027.pdf</code><br><span style="font-size:0.8rem;color:var(--muted);">Slides 7, 8, 9 e 10</span></td>
-              <td>Documenta indicadores espalhados entre áreas (Slide 7), apoio em checkout, integrações e comissões de creators (Slide 8), foco do Comercial em <em>"agir antes que alguém deixe a plataforma"</em> (Slide 9) e incidentes em produção <em>"sob pressão de tempo"</em> (Slide 10).</td>
-            </tr>
-            <tr>
-              <td><strong>Site oficial YouShop</strong></td>
-              <td><a href="https://youshop.co" target="_blank" rel="noopener">https://youshop.co</a><br><span style="font-size:0.8rem;color:var(--muted);">Acessado em 20/11/2026</span></td>
-              <td>Carrossel <em>"Chega de perder vendas..."</em>: <em>"Seu checkout trava na hora H e você perde vendas sem nem saber. Clientes desistem por falhas técnicas que passam despercebidas."</em> Outras seções destacam <em>"perda de receita silenciosa"</em> e <em>"você não sabe quem está ativo ou prestes a cancelar"</em>.</td>
-            </tr>
-            <tr>
-              <td><strong>Central de Ajuda YouShop</strong> (Webhooks)</td>
-              <td><a href="https://ajuda.youshop.co/categories/webhooks" target="_blank" rel="noopener">ajuda.youshop.co/categories/webhooks</a><br><span style="font-size:0.8rem;color:var(--muted);">Acessado em 20/11/2026</span></td>
-              <td>Reúne <strong>15 guias oficiais</strong> conectando eventos de venda em tempo real a ERP (Tiny), áreas de membros (Cademí, Membox), WhatsApp/automação (Sellflux, Wati, Voxuy, Leadszapp, VolteAqui), rastreamento (UTMify, VTurb) e <strong>grupos de creators</strong>.</td>
-            </tr>
-            <tr>
-              <td><strong>Baymard Institute</strong> (Benchmark Checkout)</td>
-              <td><a href="https://baymard.com/blog/cart-abandonment-rate" target="_blank" rel="noopener">baymard.com/blog/cart-abandonment-rate</a><br><span style="font-size:0.8rem;color:var(--muted);">Atualizado em 28/10/2026 · Acessado em 20/11/2026</span></td>
-              <td>Taxa média documentada de abandono de carrinho de <strong>70,22%</strong> (média de 50 estudos publicados entre 2006–2025) e <strong>35,26%</strong> de potencial de elevação de conversão via melhorias no fluxo de checkout.</td>
-            </tr>
-            <tr>
-              <td><strong>Vivência prática</strong> (paralelo de outro setor)</td>
-              <td>SEAC Gestão (Residência BRISA)<br><span style="font-size:0.8rem;color:var(--muted);">Experiência própria</span></td>
-              <td>Em sistema real com cliente de gestão financeira, observou-se o mesmo custo de decisão no escuro quando dados operacionais e financeiros ficam desconectados.</td>
-            </tr>
-          </tbody>
-        </table>
-        <p class="subtext" style="margin:10px 0 0;"><strong>Escopo honesto da evidência:</strong> o material oficial e a Central da YouShop confirmam a relevância operacional de checkout, webhooks e retenção; o Baymard é um benchmark externo de mercado (e o SEAC Gestão é outro setor). A frequência interna desses eventos na YouShop só pode ser medida no piloto.</p>
-      </div>
-
-      <div class="grid-2">
-        <div class="card">
-          <h2>Limites declarados (o que o protótipo NÃO faz)</h2>
-          <ul style="padding-left:18px; margin:8px 0 0; font-size:0.9rem;">
-            <li><strong>Zero escrita em produção:</strong> o servidor é estritamente somente leitura; nunca envia mensagens nem altera contas (revisão humana obrigatória).</li>
-            <li><strong>Dados e sazonalidade simulados:</strong> base sintética (<code>seed=42</code>, 9 produtores, data fixa 19/11/2026) e flag sazonal estática.</li>
-            <li><strong>Pesos hipotéticos:</strong> 40% webhook, 40% vendas e 20% tickets são ponto de partida para calibrar com histórico real.</li>
-            <li><strong>Autenticação e LLM em produção:</strong> hoje usa <code>SESSION_MANAGER_ID</code> local e API Groq (EUA) apenas com dados simulados; produção exige OAuth2/JWT + contrato/DPA ou inferência controlada.</li>
-            <li><strong>IA pode errar:</strong> causas técnicas aparecem sempre como hipótese ("pode indicar") junto aos sinais medidos.</li>
-          </ul>
-        </div>
-
-        <div class="card">
-          <h2>Piloto controlado (4 a 6 semanas)</h2>
-          <p class="subtext">Comparando uma carteira com Radar frente a um grupo de controle sem Radar:</p>
-          <table class="clean-table">
-            <thead>
-              <tr><th>Indicador</th><th>Como medir</th></tr>
-            </thead>
-            <tbody>
-              <tr><td><strong>Taxa de "alerta útil"</strong> (principal)</td><td>Marcação rápida (<code>útil</code> / <code>ruído</code>) pelo gerente. Hipótese inicial a definir e calibrar com o Comercial.</td></tr>
-              <tr><td><strong>Tempo até o 1º contato</strong></td><td>Intervalo entre falha técnica crítica e primeira abordagem consultiva.</td></tr>
-              <tr><td><strong>Retenção vs. controle</strong></td><td>Estabilização de vendas e retenção em 14 dias frente ao grupo sem Radar.</td></tr>
-              <tr><td><strong>Tickets repetidos</strong></td><td>Queda na reincidência de chamados sobre o mesmo erro de integração.</td></tr>
-            </tbody>
-          </table>
-          <p class="subtext" style="margin:8px 0 0;"><strong>Critério de descarte:</strong> se a taxa de alertas úteis for baixa, o piloto mostra que os sinais atuais não bastam e a hipótese é ajustada ou descartada.</p>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    YouShop Radar MCP · Protótipo do Desafio de Inovação (Programa de Estágio YouShop 2027) · Marcus Vinícius (Vini)
+    YouShop Radar MCP · Desenvolvido por <strong>Marcus Vinícius Araújo</strong> ·
+    <a href="./demo.html">Abrir Protótipo</a> ·
+    <a href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">Repositório GitHub</a>
   </footer>
-
-  <script src="./scoring.js"></script>
-  <script>
-    (function () {
-      "use strict";
-
-      let dashboardData = null;
-      let replayData = null;
-      let currentManagerId = "mgr_ana";
-      let selectedProducerId = null;
-      let currentSceneIdx = 0;
-
-      const LEVEL_LABELS = {
-        alto: "Risco alto",
-        medio: "Risco médio",
-        alerta_tecnico_precoce: "Alerta técnico precoce",
-        falso_alarme_tecnico: "Falso alarme técnico",
-        baixo_sazonalidade: "Baixo (sazonalidade)",
-        sem_baseline: "Sem baseline",
-        baixo: "Baixo / saudável",
-      };
-
-      function esc(str) {
-        return String(str ?? "")
-          .replace(/&/g, "&" + "amp;")
-          .replace(/</g, "&" + "lt;")
-          .replace(/>/g, "&" + "gt;")
-          .replace(/"/g, "&" + "quot;");
-      }
-
-      function formatBrl(val) {
-        return Number(val || 0).toLocaleString("pt-BR", {
-          style: "currency",
-          currency: "BRL",
-        });
-      }
-
-      function badgeHtml(level) {
-        const label = LEVEL_LABELS[level] || level;
-        return `<span class="badge lvl-${esc(level)}">${esc(label)}</span>`;
-      }
-
-      // Tabs
-      document.querySelectorAll(".tab-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
-          document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
-          btn.classList.add("active");
-          document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
-        });
-      });
-
-      // Simple Markdown renderer (tables, headings, lists, bold, code)
-      function renderMarkdown(md) {
-        const lines = String(md || "").split(/\r?\n/);
-        let html = "";
-        let i = 0;
-        const inline = (txt) =>
-          esc(txt)
-            .replace(/\*\*(.+?)\*\*/g, "<strong>$1</strong>")
-            .replace(/`([^`]+)`/g, "<code>$1</code>");
-
-        while (i < lines.length) {
-          const line = lines[i].trim();
-          if (!line) { i++; continue; }
-          if (line.startsWith("|") && i + 1 < lines.length && /^\|[\s:|-]+\|$/.test(lines[i + 1].trim())) {
-            const headers = line.split("|").slice(1, -1).map((c) => c.trim());
-            html += '<table class="clean-table"><thead><tr>' + headers.map((h) => `<th>${inline(h)}</th>`).join("") + "</tr></thead><tbody>";
-            i += 2;
-            while (i < lines.length && lines[i].trim().startsWith("|")) {
-              const cells = lines[i].trim().split("|").slice(1, -1).map((c) => c.trim());
-              html += "<tr>" + cells.map((c) => `<td>${inline(c)}</td>`).join("") + "</tr>";
-              i++;
-            }
-            html += "</tbody></table>";
-            continue;
-          }
-          if (line.startsWith("### ")) { html += `<h4>${inline(line.slice(4))}</h4>`; i++; continue; }
-          if (line.startsWith("## ")) { html += `<h3>${inline(line.slice(3))}</h3>`; i++; continue; }
-          if (line === "---") { html += "<hr style='border:none;border-top:1px solid var(--border);margin:10px 0;' />"; i++; continue; }
-          if (line.startsWith("- ") || line.startsWith("* ")) {
-            html += "<ul style='margin:6px 0;padding-left:20px;'>";
-            while (i < lines.length && (lines[i].trim().startsWith("- ") || lines[i].trim().startsWith("* "))) {
-              html += `<li>${inline(lines[i].trim().slice(2))}</li>`;
-              i++;
-            }
-            html += "</ul>";
-            continue;
-          }
-          html += `<p style="margin:6px 0;">${inline(line)}</p>`;
-          i++;
-        }
-        return html;
-      }
-
-      // SVG Weekly Evolution Chart
-      function renderWeeklySvg(weeks) {
-        if (!weeks || !weeks.length) return "<p class='subtext'>Sem histórico semanal.</p>";
-        const w = 520, h = 200;
-        const padL = 42, padR = 46, padT = 22, padB = 38;
-        const innerW = w - padL - padR;
-        const innerH = h - padT - padB;
-        const maxOrders = Math.max(10, ...weeks.map((x) => x.orders_count)) * 1.15;
-        const maxPct = Math.max(40, ...weeks.map((x) => x.webhook_failure_rate_pct));
-        const slot = innerW / weeks.length;
-        const barW = Math.min(48, slot * 0.48);
-
-        let bars = "";
-        let points = [];
-        let labels = "";
-
-        weeks.forEach((wk, idx) => {
-          const cx = padL + slot * idx + slot / 2;
-          const barH = (wk.orders_count / maxOrders) * innerH;
-          const barY = padT + innerH - barH;
-          const isLast = idx === weeks.length - 1;
-          const barFill = isLast && wk.webhook_failure_rate_pct >= 15 ? "#FCA5A5" : "#BFDBFE";
-          const barStroke = isLast && wk.webhook_failure_rate_pct >= 15 ? "#B91C1C" : "#1D4ED8";
-
-          bars += `<rect x="${(cx - barW / 2).toFixed(1)}" y="${barY.toFixed(1)}" width="${barW.toFixed(1)}" height="${barH.toFixed(1)}" rx="5" fill="${barFill}" stroke="${barStroke}" stroke-width="1.5" />`;
-          bars += `<text x="${cx.toFixed(1)}" y="${(barY - 5).toFixed(1)}" text-anchor="middle" font-size="11" font-weight="700" fill="#0B2545">${wk.orders_count}</text>`;
-
-          const py = padT + innerH - (wk.webhook_failure_rate_pct / maxPct) * innerH;
-          points.push({ x: cx, y: py, pct: wk.webhook_failure_rate_pct });
-
-          const shortWeek = wk.week_range.split(" a ").map((d) => d.slice(5).split("-").reverse().join("/")).join("–");
-          labels += `<text x="${cx.toFixed(1)}" y="${h - 14}" text-anchor="middle" font-size="10" fill="#5A6B84">${esc(shortWeek)}</text>`;
-        });
-
-        const polyStr = points.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
-        const dots = points
-          .map(
-            (p) =>
-              `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4.5" fill="#B91C1C" stroke="#fff" stroke-width="1.5" />` +
-              `<text x="${p.x.toFixed(1)}" y="${(p.y - 9).toFixed(1)}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#B91C1C">${p.pct.toFixed(1)}%</text>`
-          )
-          .join("");
-
-        return `
-          <svg viewBox="0 0 ${w} ${h}" width="100%" role="img" aria-label="Evolução semanal de pedidos e falhas de webhook">
-            <line x1="${padL}" y1="${padT + innerH}" x2="${w - padR}" y2="${padT + innerH}" stroke="#CBD5E1" stroke-width="1.2" />
-            <text x="6" y="${padT + 8}" font-size="10" fill="#1D4ED8" font-weight="700">Pedidos</text>
-            <text x="${w - 6}" y="${padT + 8}" text-anchor="end" font-size="10" fill="#B91C1C" font-weight="700">WH %</text>
-            ${bars}
-            <polyline fill="none" stroke="#B91C1C" stroke-width="2.2" points="${polyStr}" />
-            ${dots}
-            ${labels}
-          </svg>
-        `;
-      }
-
-      // Render Panel 1
-      function renderPortfolio() {
-        const portfolio = dashboardData.portfolios[currentManagerId];
-        const producers = portfolio.summary.producers;
-        const listEl = document.getElementById("portfolioList");
-
-        if (!selectedProducerId || !portfolio.details[selectedProducerId]) {
-          selectedProducerId = producers[0] ? producers[0].producer_id : null;
-        }
-
-        listEl.innerHTML = producers
-          .map((p) => {
-            const sel = p.producer_id === selectedProducerId ? "selected" : "";
-            return `
-              <div class="producer-row ${sel}" data-pid="${esc(p.producer_id)}">
-                <div>
-                  <div class="prod-title">${esc(p.producer_name)} <span style="font-weight:400;font-size:0.8rem;color:var(--muted);">(${esc(p.category)})</span></div>
-                  <div class="prod-reason">${esc(p.main_signal)}</div>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-                  ${badgeHtml(p.risk_level)}
-                  <div class="score-pill">${p.risk_score}</div>
-                </div>
-              </div>
-            `;
-          })
-          .join("");
-
-        listEl.querySelectorAll(".producer-row").forEach((row) => {
-          row.addEventListener("click", () => {
-            selectedProducerId = row.dataset.pid;
-            renderPortfolio();
-            renderDetail();
-          });
-        });
-
-        // Cross-portfolio buttons
-        const otherProducers = dashboardData.directory.filter((d) => d.owner_manager_id !== currentManagerId);
-        const crossEl = document.getElementById("crossPortfolioButtons");
-        crossEl.innerHTML = otherProducers
-          .map((d) => `<button class="btn-sm danger" data-try="${esc(d.producer_name)}">Tentar abrir: ${esc(d.producer_name)}</button>`)
-          .join("");
-
-        crossEl.querySelectorAll("button").forEach((btn) => {
-          btn.addEventListener("click", () => attemptLookup(btn.dataset.try));
-        });
-
-        document.getElementById("refusalBox").style.display = "none";
-        renderDetail();
-      }
-
-      function attemptLookup(refName) {
-        const cleaned = String(refName || "").trim();
-        const box = document.getElementById("refusalBox");
-        if (!cleaned) return;
-        const portfolio = dashboardData.portfolios[currentManagerId];
-        const found = portfolio.summary.producers.find(
-          (p) => p.producer_id.toLowerCase() === cleaned.toLowerCase() || p.producer_name.toLowerCase() === cleaned.toLowerCase()
-        );
-        if (found) {
-          selectedProducerId = found.producer_id;
-          box.style.display = "none";
-          renderPortfolio();
-          return;
-        }
-        const err = dashboardData.metadata.unavailable_error;
-        box.innerHTML = `<strong>Acesso bloqueado (sessão ${esc(currentManagerId)}):</strong> <code>${esc(err.error)}</code> — ${esc(err.message)}<br><span style="font-size:0.8rem;color:#7F1D1D;">Resposta idêntica para carteira alheia e produtor inexistente (anti-enumeração).</span>`;
-        box.style.display = "block";
-      }
-
-      function renderDetail() {
-        const portfolio = dashboardData.portfolios[currentManagerId];
-        const detail = portfolio.details[selectedProducerId];
-        if (!detail) return;
-        const sig = detail.signals;
-        const s7 = sig.signals_last_7d;
-        const weeks = detail.history.weekly_evolution;
-
-        document.getElementById("detailName").textContent = sig.producer_name;
-        document.getElementById("detailMeta").textContent = `Categoria: ${sig.category} · ${sig.active_creators_count} creators ativos · Score determinístico: ${sig.risk_score}/100`;
-        document.getElementById("detailLevelBadge").innerHTML = badgeHtml(sig.risk_level);
-
-        const salesText = s7.sales_variation_vs_baseline_pct === null
-          ? "Sem baseline"
-          : `${s7.sales_variation_vs_baseline_pct > 0 ? "+" : ""}${s7.sales_variation_vs_baseline_pct.toFixed(1)}%`;
-
-        document.getElementById("detailMetrics").innerHTML = `
-          <div class="metric-box">
-            <div class="k">Falha de Webhook (7d)</div>
-            <div class="v">${s7.webhook_failure_rate_pct.toFixed(1)}%</div>
-            <div class="s">${s7.webhook_failed_events}/${s7.webhook_total_events} · erro: <code>${esc(s7.top_webhook_error)}</code></div>
-          </div>
-          <div class="metric-box">
-            <div class="k">Vendas vs. Baseline (21d)</div>
-            <div class="v">${esc(salesText)}</div>
-            <div class="s">${s7.recent_orders_count} pedidos pagos nos últimos 7d</div>
-          </div>
-          <div class="metric-box">
-            <div class="k">Tickets Críticos Abertos</div>
-            <div class="v">${s7.open_critical_tickets}</div>
-            <div class="s">Total abertos (qualquer idade): ${s7.open_tickets_total}</div>
-          </div>
-          <div class="metric-box">
-            <div class="k">Creators &amp; Sazonalidade</div>
-            <div class="v">${sig.active_creators_count} creators</div>
-            <div class="s">Flag sazonal simulada: ${s7.known_seasonal_pattern ? "sim" : "não"}</div>
-          </div>
-        `;
-
-        document.getElementById("weeklySvgContainer").innerHTML = renderWeeklySvg(weeks);
-        document.getElementById("weeklyTableContainer").innerHTML = `
-          <table class="clean-table">
-            <thead><tr><th>Semana</th><th>Pedidos</th><th>Receita</th><th>Webhook %</th><th>Tickets</th></tr></thead>
-            <tbody>
-              ${weeks.map((wk) => `<tr><td>${esc(wk.week_range)}</td><td>${wk.orders_count}</td><td>${formatBrl(wk.revenue_brl)}</td><td>${wk.webhook_failure_rate_pct.toFixed(1)}%</td><td>${wk.tickets_opened}</td></tr>`).join("")}
-            </tbody>
-          </table>
-        `;
-      }
-
-      // Simulator + Live Parity Check
-      function runParityCheckInBrowser() {
-        const badge = document.getElementById("parityBadge");
-        const cases = dashboardData.parity_cases || [];
-        let passed = 0;
-        for (const c of cases) {
-          const out = window.RadarScoring.evaluateRisk(c, dashboardData.scoring_config);
-          if (out.risk_score === c.expected_risk_score && out.risk_level === c.expected_risk_level) {
-            passed++;
-          }
-        }
-        if (passed === cases.length) {
-          badge.className = "parity-badge";
-          badge.textContent = `✓ Paridade Python ↔ JS verificada: ${passed}/${cases.length} casos`;
-        } else {
-          badge.className = "parity-badge fail";
-          badge.textContent = `✗ Divergência Python ↔ JS: ${passed}/${cases.length}`;
-        }
-      }
-
-      function updateSimulator() {
-        const whRate = parseFloat(document.getElementById("simWebhookRate").value);
-        const errType = document.getElementById("simErrorType").value;
-        const noBaseline = document.getElementById("simNoBaseline").checked;
-        const salesSlider = document.getElementById("simSalesVar");
-        salesSlider.disabled = noBaseline;
-        const salesVar = noBaseline ? null : parseFloat(salesSlider.value);
-        const tickets = parseInt(document.getElementById("simTickets").value, 10);
-        const seasonal = document.getElementById("simSeasonal").checked;
-
-        document.getElementById("simWebhookRateVal").textContent = `${whRate.toFixed(1)}%`;
-        document.getElementById("simSalesVarVal").textContent = noBaseline ? "Sem baseline" : `${salesVar > 0 ? "+" : ""}${salesVar.toFixed(1)}%`;
-        document.getElementById("simTicketsVal").textContent = String(tickets);
-
-        let errorsMap = {};
-        if (whRate > 0) {
-          if (errType === "misto") {
-            errorsMap = { endpoint_analytics_offline: 27, assinatura_invalida: 20 };
-          } else {
-            errorsMap = { [errType]: Math.max(1, Math.round(whRate)) };
-          }
-        }
-
-        const res = window.RadarScoring.evaluateRisk(
-          {
-            webhook_failure_rate_pct: whRate,
-            errors_by_category: errorsMap,
-            sales_variation_pct: salesVar,
-            open_critical_tickets: tickets,
-            seasonal_pattern: seasonal,
-          },
-          dashboardData.scoring_config
-        );
-
-        document.getElementById("simScoreOut").textContent = `${res.risk_score}`;
-        document.getElementById("simLevelOut").innerHTML = badgeHtml(res.risk_level);
-        document.getElementById("simReasonOut").textContent = res.rule_reason;
-        document.getElementById("subWh").textContent = `${res.subscores.webhook}/100`;
-        document.getElementById("subSales").textContent = `${res.subscores.sales}/100`;
-        document.getElementById("subTkt").textContent = `${res.subscores.tickets}/100`;
-      }
-
-      function applyPreset(presetId) {
-        const c = (dashboardData.parity_cases || []).find((x) => x.id === presetId);
-        if (!c) return;
-        document.getElementById("simWebhookRate").value = c.webhook_failure_rate_pct;
-        const keys = Object.keys(c.errors_by_category || {});
-        if (keys.length > 1) {
-          document.getElementById("simErrorType").value = "misto";
-        } else if (keys.length === 1) {
-          document.getElementById("simErrorType").value = keys[0];
-        } else {
-          document.getElementById("simErrorType").value = "assinatura_invalida";
-        }
-        const noBase = c.sales_variation_pct === null;
-        document.getElementById("simNoBaseline").checked = noBase;
-        if (!noBase) document.getElementById("simSalesVar").value = c.sales_variation_pct;
-        document.getElementById("simTickets").value = c.open_critical_tickets;
-        document.getElementById("simSeasonal").checked = Boolean(c.seasonal_pattern);
-        updateSimulator();
-      }
-
-      // Replay Renderer
-      function renderReplay() {
-        if (!replayData) return;
-        const meta = replayData.metadata || {};
-        document.getElementById("replayMetaText").textContent =
-          `Sessão: ${meta.session_manager_id} · Modelo: ${meta.llm_model} · Gravado em: ${meta.recorded_at_utc} · ${meta.disclaimer}`;
-
-        const steps = replayData.steps || [];
-        const btnWrap = document.getElementById("sceneButtons");
-        btnWrap.innerHTML = steps
-          .map((s, idx) => `<button class="scene-btn ${idx === currentSceneIdx ? "active" : ""}" data-sidx="${idx}">${esc(s.title)}</button>`)
-          .join("");
-
-        btnWrap.querySelectorAll("button").forEach((b) => {
-          b.addEventListener("click", () => {
-            currentSceneIdx = parseInt(b.dataset.sidx, 10);
-            renderReplay();
-          });
-        });
-
-        const step = steps[currentSceneIdx];
-        if (!step) return;
-        const gc = step.grounding_check || {};
-        const pc = step.policy_check || {};
-        const ok = gc.verified !== false && pc.passed !== false;
-        const auditText = ok
-          ? `✓ Auditoria tipada + políticas aprovada (${gc.checked_count ?? 0} métrica(s) conferida(s) nos payloads MCP)`
-          : "⚠ Aviso de auditoria";
-
-        const xrayPayload = {
-          mcp_prompt_used: step.mcp_prompt_used,
-          mcp_tool_calls: step.mcp_tool_calls,
-          grounding_check: gc,
-          policy_check: pc,
-        };
-
-        document.getElementById("sceneContainer").innerHTML = `
-          <div class="chat-user">
-            <div style="font-size:0.78rem;font-weight:700;color:var(--blue);text-transform:uppercase;margin-bottom:4px;">Gerente (${esc(meta.session_manager_id)}) · ${esc(step.badge)}</div>
-            <div>${esc(step.user_message)}</div>
-          </div>
-          <div class="chat-ai">
-            <div class="audit-pill">${esc(auditText)}</div>
-            <div>${renderMarkdown(step.assistant_response)}</div>
-          </div>
-          <details class="xray">
-            <summary>Raio-X MCP — Inspecionar chamadas de Tools, Prompt e JSON auditado (${(step.mcp_tool_calls || []).length} chamada(s))</summary>
-            <pre class="json-pre">${esc(JSON.stringify(xrayPayload, null, 2))}</pre>
-          </details>
-        `;
-      }
-
-      async function init() {
-        const [dashRes, repRes] = await Promise.all([
-          fetch("./dashboard_data.json"),
-          fetch("./replay_data.json"),
-        ]);
-        dashboardData = await dashRes.json();
-        replayData = await repRes.json();
-
-        document.getElementById("refDateLabel").textContent = dashboardData.metadata.reference_date;
-
-        const mgrSelect = document.getElementById("managerSelect");
-        mgrSelect.innerHTML = dashboardData.managers
-          .map((m) => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.id)}) — ${esc(m.role)}</option>`)
-          .join("");
-        mgrSelect.value = currentManagerId;
-        mgrSelect.addEventListener("change", () => {
-          currentManagerId = mgrSelect.value;
-          selectedProducerId = null;
-          renderPortfolio();
-        });
-
-        document.getElementById("customLookupBtn").addEventListener("click", () => {
-          attemptLookup(document.getElementById("customLookupInput").value);
-        });
-        document.getElementById("customLookupInput").addEventListener("keydown", (e) => {
-          if (e.key === "Enter") attemptLookup(e.target.value);
-        });
-
-        ["simWebhookRate", "simErrorType", "simSalesVar", "simNoBaseline", "simTickets", "simSeasonal"].forEach((id) => {
-          document.getElementById(id).addEventListener("input", updateSimulator);
-          document.getElementById(id).addEventListener("change", updateSimulator);
-        });
-        document.querySelectorAll("[data-preset]").forEach((btn) => {
-          btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
-        });
-
-        renderPortfolio();
-        runParityCheckInBrowser();
-        updateSimulator();
-        renderReplay();
-      }
-
-      init().catch((err) => {
-        document.querySelector("main").innerHTML = `<div class="card"><h2>Erro ao carregar dados</h2><p>${esc(err.message)}</p><p class="subtext">Abra via servidor HTTP local (<code>uv run python -m http.server 8000 --directory docs</code>) ou pelo GitHub Pages.</p></div>`;
-      });
-    })();
-  </script>
 </body>
 </html>

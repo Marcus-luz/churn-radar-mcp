@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "youshop-radar": {
+      "command": "uv",
+      "args": [
+        "--directory",
+        "/caminho/absoluto/para/youshop-radar-mcp",
+        "run",
+        "python",
+        "-m",
+        "youshop_radar.mcp_server.server"
+      ],
+      "env": {
+        "SESSION_MANAGER_ID": "mgr_ana"
+      }
+    }
+  }
+}

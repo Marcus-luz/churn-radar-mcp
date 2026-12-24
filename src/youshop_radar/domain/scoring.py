@@ -37,7 +37,7 @@ from youshop_radar.config import (
     WEIGHT_TICKETS,
     WEIGHT_WEBHOOK,
 )
-from youshop_radar.data.repository import RadarRepository
+from youshop_radar.domain.ports import ProducerRepository
 
 CALIBRATION_NOTE = (
     "Score calculado por regra determinística (40% webhook, 40% vendas, 20% tickets). "
@@ -155,7 +155,8 @@ def evaluate_risk(
 
     return max(0, min(100, int(risk_score))), risk_level
 
-def compute_producer_signals(repo: RadarRepository, producer_ref: str) -> dict[str, Any]:
+
+def compute_producer_signals(repo: ProducerRepository, producer_ref: str) -> dict[str, Any]:
     """Calcula os sinais dos últimos 7 dias contra o baseline de 21 dias."""
     producer = repo.get_producer(producer_ref)
     if producer is None:
@@ -234,7 +235,7 @@ def compute_producer_signals(repo: RadarRepository, producer_ref: str) -> dict[s
 
 
 def compute_weekly_history(
-    repo: RadarRepository, producer_ref: str, weeks: int = 4
+    repo: ProducerRepository, producer_ref: str, weeks: int = 4
 ) -> list[dict[str, Any]]:
     """Calcula a evolução semanal (1 a 4 semanas) de vendas, webhooks e tickets."""
     producer = repo.get_producer(producer_ref)
@@ -270,6 +271,8 @@ def compute_weekly_history(
 
 
 if __name__ == "__main__":
+    from youshop_radar.data.repository import RadarRepository
+
     repository = RadarRepository()
     header = (
         f"{'PRODUTOR':<22} | {'GERENTE':<10} | {'SCORE':>5} | "

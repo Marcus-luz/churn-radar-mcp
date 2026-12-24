@@ -8,6 +8,7 @@ from typing import Any
 from dotenv import find_dotenv, load_dotenv
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
+from mcp.types import ToolAnnotations
 
 from youshop_radar.config import DEFAULT_MIN_RISK_SCORE, get_db_path, get_session_manager_id
 from youshop_radar.data.repository import RadarRepository
@@ -35,6 +36,13 @@ mcp = MCPServer(
         "linguagem simples e propor rascunhos. Nunca invente dados, não exponha classificações "
         "internas ao produtor e nunca sugira contornar bloqueios de carteira."
     ),
+)
+
+READONLY_TOOL_ANNOTATIONS = ToolAnnotations(
+    readOnlyHint=True,
+    destructiveHint=False,
+    idempotentHint=True,
+    openWorldHint=False,
 )
 
 _repository: RadarRepository | None = None
@@ -70,7 +78,7 @@ def _require_session_and_repo() -> tuple[str, RadarRepository]:
         raise ToolError(str(exc)) from None
 
 
-@mcp.tool()
+@mcp.tool(annotations=READONLY_TOOL_ANNOTATIONS)
 def list_at_risk_producers(min_score: int = DEFAULT_MIN_RISK_SCORE) -> dict[str, Any]:
     """Lista os produtores da carteira autenticada com score de risco >= min_score (0 a 100).
 
@@ -84,7 +92,7 @@ def list_at_risk_producers(min_score: int = DEFAULT_MIN_RISK_SCORE) -> dict[str,
         raise ToolError(str(exc)) from None
 
 
-@mcp.tool()
+@mcp.tool(annotations=READONLY_TOOL_ANNOTATIONS)
 def get_producer_signals(producer_ref: str) -> dict[str, Any]:
     """Detalha os sinais de um produtor (por ID ou nome) da carteira autenticada.
 
@@ -100,7 +108,7 @@ def get_producer_signals(producer_ref: str) -> dict[str, Any]:
         raise ToolError(str(exc)) from None
 
 
-@mcp.tool()
+@mcp.tool(annotations=READONLY_TOOL_ANNOTATIONS)
 def get_signal_history(producer_ref: str, weeks: int = 4) -> dict[str, Any]:
     """Mostra a evolução semanal (1 a 4 semanas) de vendas, falhas de webhook e tickets abertos.
 

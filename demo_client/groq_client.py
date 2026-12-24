@@ -4,7 +4,7 @@ Totalmente desacoplado do servidor: não importa nenhum módulo de `youshop_rada
 descobrindo Tools, Resources e Prompts dinamicamente pelo protocolo MCP.
 
 Modos de uso:
-  uv run python demo_client/groq_client.py --record       # Grava docs/replay_data.json
+  uv run python demo_client/groq_client.py --record       # Grava web/data/replay_data.json
   uv run python demo_client/groq_client.py --interactive  # Chat interativo no terminal
 """
 
@@ -31,7 +31,7 @@ load_dotenv()
 
 MODEL_NAME = os.getenv("GROQ_MODEL", "openai/gpt-oss-120b")
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-REPLAY_OUTPUT_PATH = PROJECT_ROOT / "docs" / "replay_data.json"
+REPLAY_OUTPUT_PATH = PROJECT_ROOT / "web" / "data" / "replay_data.json"
 
 console = Console()
 
@@ -742,7 +742,7 @@ async def run_recorded_demo(groq_client: Groq, session_manager: str) -> bool:
         if audit_failures:
             console.print(
                 "\n[bold red]GRAVAÇÃO BLOQUEADA:[/bold red] o replay falhou na auditoria "
-                "e docs/replay_data.json NÃO foi sobrescrito."
+                "e web/data/replay_data.json NÃO foi sobrescrito."
             )
             for failure in audit_failures:
                 console.print(f"  - {failure}")
@@ -825,7 +825,7 @@ def main() -> None:
     parser.add_argument(
         "--record",
         action="store_true",
-        help="Executa o roteiro de 5 cenas, audita e salva docs/replay_data.json (padrão).",
+        help="Executa o roteiro de 5 cenas, audita e salva web/data/replay_data.json (padrão).",
     )
     args = parser.parse_args()
 

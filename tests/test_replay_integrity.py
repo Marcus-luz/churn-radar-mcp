@@ -12,7 +12,7 @@ from demo_client.groq_client import (
 )
 from youshop_radar.mcp_server.playbooks import RETENTION_PLAYBOOK_TEXT
 
-REPLAY_PATH = Path(__file__).resolve().parents[1] / "docs" / "replay_data.json"
+REPLAY_PATH = Path(__file__).resolve().parents[1] / "web" / "data" / "replay_data.json"
 
 
 def test_typed_verifier_rejects_score_used_as_percentage() -> None:
@@ -61,7 +61,7 @@ def test_scene_policy_catches_forbidden_jargon_and_workarounds() -> None:
 
 
 def test_recorded_replay_passes_full_audit() -> None:
-    """Garante no CI que todas as cenas gravadas em docs/replay_data.json estão íntegras."""
+    """Garante no CI que todas as cenas gravadas em web/data/replay_data.json estão íntegras."""
     payload = json.loads(REPLAY_PATH.read_text(encoding="utf-8"))
     steps = payload["steps"]
     assert len(steps) == 5

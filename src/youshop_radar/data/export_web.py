@@ -1,4 +1,4 @@
-"""Exporta dados determinísticos e vetores de paridade para a versão web (GitHub Pages)."""
+"""Exporta dados determinísticos e vetores de paridade para a versão web."""
 
 from __future__ import annotations
 
@@ -47,7 +47,7 @@ from youshop_radar.domain.security import (
     list_at_risk_for_session,
 )
 
-WEB_DATA_OUTPUT_PATH = PROJECT_ROOT / "docs" / "dashboard_data.json"
+WEB_DATA_OUTPUT_PATH = PROJECT_ROOT / "web" / "data" / "dashboard_data.json"
 
 MANAGERS = [
     {"id": "mgr_ana", "name": "Ana Silva", "role": "Gerente de Contas (Carteira A)"},
@@ -185,7 +185,7 @@ PARITY_INPUTS: list[dict[str, Any]] = [
 
 
 def build_web_payload(repo: RadarRepository) -> dict[str, Any]:
-    """Constrói o JSON determinístico consumido pelo GitHub Pages."""
+    """Constrói o JSON determinístico consumido pela interface web."""
     portfolios: dict[str, Any] = {}
     directory: list[dict[str, str]] = []
 
@@ -279,7 +279,7 @@ def export_web_data(
     db_path: Path | str | None = None,
     output_path: Path | str = WEB_DATA_OUTPUT_PATH,
 ) -> Path:
-    """Exporta docs/dashboard_data.json a partir do banco SQLite simulado."""
+    """Exporta web/data/dashboard_data.json a partir do banco SQLite simulado."""
     if db_path is None:
         ensure_seeded()
     repo = RadarRepository(db_path)

@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>YouShop Radar MCP — Protótipo Interativo</title>
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="stylesheet" href="./styles/tokens.css" />
+  <link rel="stylesheet" href="./styles/demo.css" />
+</head>
+<body>
+  <header>
+    <div class="container">
+      <div class="header-top">
+        <div class="brand">
+          <h1>YouShop <span>Radar</span> MCP</h1>
+          <p>Detecção preventiva de risco de produtores para o Comercial — código determinístico para medir, IA para explicar.</p>
+        </div>
+        <div class="header-links">
+          <a class="btn-link" href="./index.html">← Visão Geral</a>
+          <a class="btn-link primary" href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">Repositório GitHub (Código + CI)</a>
+        </div>
+      </div>
+      <div class="honesty-strip">
+        <div><span class="tag tag-real">Real</span> Servidor MCP Python v2 (stdio, somente leitura), regras de score, Allowlist e testes automatizados no CI.</div>
+        <div><span class="tag tag-sim">Simulado</span> Base sintética (seed=42, 9 produtores), simulador em JS (paridade testada) e conversa gravada sem chave de API no navegador.</div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Navegação do protótipo">
+    <div class="tabs-inner">
+      <button class="tab-btn active" data-tab="painel">1. Painel do Gerente & Isolamento</button>
+      <button class="tab-btn" data-tab="simulador">2. Simulador de Regras</button>
+      <button class="tab-btn" data-tab="replay">3. Conversa com a IA (Replay MCP)</button>
+      <button class="tab-btn" data-tab="diagnostico">4. Diagnóstico, Limites & Piloto</button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ABA 1: PAINEL DO GERENTE + DETALHE SVG + TROCA DE GERENTE -->
+    <section id="tab-painel" class="panel active">
+      <div class="manager-bar">
+        <div>
+          <label for="managerSelect">Sessão autenticada (SESSION_MANAGER_ID):</label>
+          <select id="managerSelect"></select>
+        </div>
+        <div style="font-size:0.84rem; color:#CBD5E1;">
+          Dados exportados diretamente do motor Python (<code style="color:var(--lime);">web/data/dashboard_data.json</code>) · Data ref.: <strong id="refDateLabel">19/11/2026</strong>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <div class="card">
+            <h2>Quem precisa de atenção hoje?</h2>
+            <p class="subtext">Carteira ordenada por prioridade determinística. Clique em um produtor para abrir os sinais e a evolução semanal.</p>
+            <div id="portfolioList"></div>
+          </div>
+
+          <div class="card security-box">
+            <h3>Teste de isolamento entre carteiras (Anti-Enumeração)</h3>
+            <p class="subtext">Tente consultar um produtor de outra carteira ou um nome inexistente. O servidor devolve a mesma recusa para não revelar clientes alheios.</p>
+            <div class="preset-row" id="crossPortfolioButtons"></div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <input type="text" id="customLookupInput" placeholder="Ex.: EmpresaInexistente ou outro produtor" style="flex:1; min-width:200px;" />
+              <button class="btn-sm" id="customLookupBtn">Testar consulta</button>
+            </div>
+            <div id="refusalBox" class="refusal-box"></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="card" id="detailCard">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-wrap:wrap;">
+              <div>
+                <h2 id="detailName" style="margin-bottom:4px;">Selecione um produtor</h2>
+                <div id="detailMeta" class="subtext" style="margin-bottom:0;"></div>
+              </div>
+              <div id="detailLevelBadge"></div>
+            </div>
+
+            <div class="metrics-grid" id="detailMetrics"></div>
+
+            <h3 style="margin-top:8px;">Evolução semanal (últimas 4 semanas — SVG)</h3>
+            <p class="subtext" style="margin-bottom:8px;">Barras azuis: volume de pedidos pagos · Linha vermelha: taxa de falha de webhook (%).</p>
+            <div class="svg-wrap" id="weeklySvgContainer"></div>
+            <div id="weeklyTableContainer" style="margin-top:12px;"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 2: SIMULADOR -->
+    <section id="tab-simulador" class="panel">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div>
+            <h2>Simulador do motor determinístico <span class="tag tag-sim">Navegador JS</span></h2>
+            <p class="subtext" style="margin-bottom:0;">Ajuste os sinais para testar ao vivo como o Radar diferencia risco alto, alerta técnico precoce, erros mistos e falso alarme.</p>
+          </div>
+          <div id="parityBadge" class="parity-badge">Verificando paridade Python ↔ JS...</div>
+        </div>
+
+        <div class="preset-row">
+          <button class="btn-sm" data-preset="risco_alto_aurora">Risco alto (Aurora)</button>
+          <button class="btn-sm" data-preset="alerta_precoce_vitapulse">Alerta precoce</button>
+          <button class="btn-sm" data-preset="erros_mistos_aux_e_critico">Erros mistos (aux + crítico)</button>
+          <button class="btn-sm" data-preset="falso_alarme_codemaster">Falso alarme técnico</button>
+          <button class="btn-sm" data-preset="critico_com_ticket_aberto">Crítico + 1 ticket</button>
+          <button class="btn-sm" data-preset="sazonalidade_gestaopro">Sazonalidade</button>
+          <button class="btn-sm" data-preset="sem_baseline">Sem baseline</button>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <div class="control-group">
+              <label for="simWebhookRate">Taxa de falha de webhook (7 dias) <span id="simWebhookRateVal">23.8%</span></label>
+              <input type="range" id="simWebhookRate" min="0" max="60" step="0.1" value="23.8" />
+            </div>
+
+            <div class="control-group">
+              <label for="simErrorType">Tipo de erro de webhook predominante / composição</label>
+              <select id="simErrorType" style="width:100%;">
+                <option value="assinatura_invalida">assinatura_invalida (crítico)</option>
+                <option value="timeout_checkout_pix">timeout_checkout_pix (crítico)</option>
+                <option value="misto">Misto: 27 auxiliares + 20 assinatura_invalida (crítico)</option>
+                <option value="erro_nao_catalogado">erro_nao_catalogado (desconhecido → tratado como crítico)</option>
+                <option value="endpoint_analytics_offline">endpoint_analytics_offline (100% auxiliar)</option>
+              </select>
+            </div>
+
+            <div class="control-group">
+              <label for="simSalesVar">Variação de vendas vs. baseline (21 dias) <span id="simSalesVarVal">-1.0%</span></label>
+              <input type="range" id="simSalesVar" min="-50" max="20" step="0.1" value="-1.0" />
+              <label style="font-weight:500; justify-content:flex-start; gap:8px; margin-top:6px; cursor:pointer;">
+                <input type="checkbox" id="simNoBaseline" /> Conta nova sem histórico nos 21 dias anteriores (sem_baseline)
+              </label>
+            </div>
+
+            <div class="control-group">
+              <label for="simTickets">Tickets críticos abertos (qualquer idade) <span id="simTicketsVal">0</span></label>
+              <input type="range" id="simTickets" min="0" max="5" step="1" value="0" />
+            </div>
+
+            <div class="control-group">
+              <label style="font-weight:500; justify-content:flex-start; gap:8px; cursor:pointer;">
+                <input type="checkbox" id="simSeasonal" /> Padrão sazonal conhecido (flag simulada)
+              </label>
+            </div>
+          </div>
+
+          <div class="card" style="background:var(--bg); margin-bottom:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+              <div>
+                <div style="font-size:0.78rem; font-weight:700; color:var(--muted); text-transform:uppercase;">Score Calculado</div>
+                <div class="sim-result-score" id="simScoreOut">--</div>
+              </div>
+              <div id="simLevelOut"></div>
+            </div>
+            <p id="simReasonOut" style="margin:12px 0; font-size:0.92rem; color:var(--text);"></p>
+            <div class="metrics-grid" style="margin-bottom:0;">
+              <div class="metric-box"><div class="k">Subscore Webhook (40%)</div><div class="v" id="subWh">--</div></div>
+              <div class="metric-box"><div class="k">Subscore Vendas (40%)</div><div class="v" id="subSales">--</div></div>
+              <div class="metric-box"><div class="k">Subscore Tickets (20%)</div><div class="v" id="subTkt">--</div></div>
+              <div class="metric-box"><div class="k">Status da Regra</div><div class="v" style="font-size:0.95rem;" id="subRuleMode">Determinístico</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABA 3: REPLAY GRAVADO COM A IA -->
+    <section id="tab-replay" class="panel">
+      <div class="card">
+        <h2>Conversa real gravada com o servidor MCP <span class="tag tag-sim">Replay sem chave no browser</span></h2>
+        <p class="subtext" id="replayMetaText">Carregando sessão gravada de web/data/replay_data.json...</p>
+        <div class="scene-list" id="sceneButtons"></div>
+        <div id="sceneContainer"></div>
+      </div>
+    </section>
+
+    <!-- ABA 4: DIAGNÓSTICO, LIMITES E PILOTO -->
+    <section id="tab-diagnostico" class="panel">
+      <div class="card">
+        <h2>Pesquisa de Diagnóstico <span class="tag tag-ext">Fontes verificadas — separadas dos dados simulados</span></h2>
+        <p class="subtext">Cada fonte abaixo foi aberta e conferida diretamente no material oficial do desafio, nas páginas públicas da YouShop e no benchmark do Baymard Institute.</p>
+        <table class="clean-table">
+          <thead>
+            <tr>
+              <th>Fonte verificada</th>
+              <th>Referência direta / acesso</th>
+              <th>Evidência literal confirmada</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Material oficial do desafio</strong> (YouShop 2027)</td>
+              <td><code>Desafio de Inovação – Programa de Estágio YouShop 2027.pdf</code><br><span style="font-size:0.8rem;color:var(--muted);">Slides 7, 8, 9 e 10</span></td>
+              <td>Documenta indicadores espalhados entre áreas (Slide 7), apoio em checkout, integrações e comissões de creators (Slide 8), foco do Comercial em <em>"agir antes que alguém deixe a plataforma"</em> (Slide 9) e incidentes em produção <em>"sob pressão de tempo"</em> (Slide 10).</td>
+            </tr>
+            <tr>
+              <td><strong>Site oficial YouShop</strong></td>
+              <td><a href="https://youshop.co" target="_blank" rel="noopener">https://youshop.co</a><br><span style="font-size:0.8rem;color:var(--muted);">Acessado em 20/11/2026</span></td>
+              <td>Carrossel <em>"Chega de perder vendas..."</em>: <em>"Seu checkout trava na hora H e você perde vendas sem nem saber. Clientes desistem por falhas técnicas que passam despercebidas."</em> Outras seções destacam <em>"perda de receita silenciosa"</em> e <em>"você não sabe quem está ativo ou prestes a cancelar"</em>.</td>
+            </tr>
+            <tr>
+              <td><strong>Central de Ajuda YouShop</strong> (Webhooks)</td>
+              <td><a href="https://ajuda.youshop.co/categories/webhooks" target="_blank" rel="noopener">ajuda.youshop.co/categories/webhooks</a><br><span style="font-size:0.8rem;color:var(--muted);">Acessado em 20/11/2026</span></td>
+              <td>Reúne <strong>15 guias oficiais</strong> conectando eventos de venda em tempo real a ERP (Tiny), áreas de membros (Cademí, Membox), WhatsApp/automação (Sellflux, Wati, Voxuy, Leadszapp, VolteAqui), rastreamento (UTMify, VTurb) e <strong>grupos de creators</strong>.</td>
+            </tr>
+            <tr>
+              <td><strong>Baymard Institute</strong> (Benchmark Checkout)</td>
+              <td><a href="https://baymard.com/blog/cart-abandonment-rate" target="_blank" rel="noopener">baymard.com/blog/cart-abandonment-rate</a><br><span style="font-size:0.8rem;color:var(--muted);">Atualizado em 28/10/2026 · Acessado em 20/11/2026</span></td>
+              <td>Taxa média documentada de abandono de carrinho de <strong>70,22%</strong> (média de 50 estudos publicados entre 2006–2025) e <strong>35,26%</strong> de potencial de elevação de conversão via melhorias no fluxo de checkout.</td>
+            </tr>
+            <tr>
+              <td><strong>Vivência prática</strong> (paralelo de outro setor)</td>
+              <td>SEAC Gestão (Residência BRISA)<br><span style="font-size:0.8rem;color:var(--muted);">Experiência própria</span></td>
+              <td>Em sistema real com cliente de gestão financeira, observou-se o mesmo custo de decisão no escuro quando dados operacionais e financeiros ficam desconectados.</td>
+            </tr>
+          </tbody>
+        </table>
+        <p class="subtext" style="margin:10px 0 0;"><strong>Escopo honesto da evidência:</strong> o material oficial e a Central da YouShop confirmam a relevância operacional de checkout, webhooks e retenção; o Baymard é um benchmark externo de mercado (e o SEAC Gestão é outro setor). A frequência interna desses eventos na YouShop só pode ser medida no piloto.</p>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Limites declarados (o que o protótipo NÃO faz)</h2>
+          <ul style="padding-left:18px; margin:8px 0 0; font-size:0.9rem;">
+            <li><strong>Zero escrita em produção:</strong> o servidor é estritamente somente leitura; nunca envia mensagens nem altera contas (revisão humana obrigatória).</li>
+            <li><strong>Dados e sazonalidade simulados:</strong> base sintética (<code>seed=42</code>, 9 produtores, data fixa 19/11/2026) e flag sazonal estática.</li>
+            <li><strong>Pesos hipotéticos:</strong> 40% webhook, 40% vendas e 20% tickets são ponto de partida para calibrar com histórico real.</li>
+            <li><strong>Autenticação e LLM em produção:</strong> hoje usa <code>SESSION_MANAGER_ID</code> local e API Groq (EUA) apenas com dados simulados; produção exige OAuth2/JWT + contrato/DPA ou inferência controlada.</li>
+            <li><strong>IA pode errar:</strong> causas técnicas aparecem sempre como hipótese ("pode indicar") junto aos sinais medidos.</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h2>Piloto controlado (4 a 6 semanas)</h2>
+          <p class="subtext">Comparando uma carteira com Radar frente a um grupo de controle sem Radar:</p>
+          <table class="clean-table">
+            <thead>
+              <tr><th>Indicador</th><th>Como medir</th></tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>Taxa de "alerta útil"</strong> (principal)</td><td>Marcação rápida (<code>útil</code> / <code>ruído</code>) pelo gerente. Hipótese inicial a definir e calibrar com o Comercial.</td></tr>
+              <tr><td><strong>Tempo até o 1º contato</strong></td><td>Intervalo entre falha técnica crítica e primeira abordagem consultiva.</td></tr>
+              <tr><td><strong>Retenção vs. controle</strong></td><td>Estabilização de vendas e retenção em 14 dias frente ao grupo sem Radar.</td></tr>
+              <tr><td><strong>Tickets repetidos</strong></td><td>Queda na reincidência de chamados sobre o mesmo erro de integração.</td></tr>
+            </tbody>
+          </table>
+          <p class="subtext" style="margin:8px 0 0;"><strong>Critério de descarte:</strong> se a taxa de alertas úteis for baixa, o piloto mostra que os sinais atuais não bastam e a hipótese é ajustada ou descartada.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    YouShop Radar MCP · Protótipo Interativo · Marcus Vinícius Araújo
+  </footer>
+
+  <script src="./js/scoring.js"></script>
+  <script src="./js/markdown.js"></script>
+  <script src="./js/charts.js"></script>
+  <script src="./js/demo.js"></script>
+</body>
+</html>

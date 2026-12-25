@@ -17,7 +17,7 @@ sys.path.insert(0, str(PROJECT_ROOT))
 
 load_dotenv(PROJECT_ROOT / ".env")
 
-from api.chat import get_health_payload, process_chat_request  # noqa: E402
+from api.chat import get_health_payload, process_chat_request
 
 
 class LocalDevServer(ThreadingHTTPServer):
@@ -63,7 +63,7 @@ class LocalDevHandler(SimpleHTTPRequestHandler):
         try:
             length = int(self.headers.get("Content-Length", "0"))
             body = json.loads(self.rfile.read(length).decode("utf-8"))
-        except Exception:
+        except (ValueError, UnicodeDecodeError):
             self._send_json(400, {"error": "INVALID_JSON", "message": "JSON inválido."})
             return
         status, payload = process_chat_request(body, origin_key=self.client_address[0])

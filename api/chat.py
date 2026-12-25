@@ -457,7 +457,7 @@ def process_chat_request(
             "message": f"Serviço de IA indisponível no momento (HTTP {exc.code}).",
             "fallback_to_replay": True,
         }
-    except Exception:
+    except (OSError, ValueError, KeyError):
         return 502, {
             "error": "UPSTREAM_UNREACHABLE",
             "message": "Não foi possível conectar ao provedor de IA agora. Use o Replay Auditado.",
@@ -537,5 +537,5 @@ class handler(BaseHTTPRequestHandler):
         status, response_payload = process_chat_request(body, origin_key=origin_ip or "local")
         self._send_json(status, response_payload)
 
-    def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
+    def log_message(self, format: str, *args: Any) -> None:
         return

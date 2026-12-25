@@ -2,7 +2,7 @@
   "use strict";
 
   const { esc, renderMarkdown } = window.RadarMarkdown;
-  const { renderWeeklySvg } = window.RadarCharts;
+  const { renderWeeklySvg, renderRiskMatrixSvg, renderVectorBreakdownSvg } = window.RadarCharts;
 
   let dashboardData = null;
   let replayData = null;
@@ -12,13 +12,20 @@
   let portfolioFilter = "all";
   let portfolioSearchTerm = "";
 
-  // Estado da IA ao vivo, contexto do simulador e missões do roteiro
+  // Estado da IA ao vivo, especialistas, simulador, anexos e memória
   let liveAiAvailable = false;
   let liveAiModel = "";
   let liveHistory = [];
+  let selectedSpecialist = "auto";
   let pendingSimContext = null;
+  let pendingAttachment = null;
   let lastSimState = null;
+  let lastAiAnalysisByProducer = {};
   const completedMissions = new Set();
+
+  const MAX_ATTACHMENT_CHARS = 4500;
+  const ALLOWED_EXTS = [".csv", ".json", ".txt", ".md", ".log"];
+  const MEMORY_STORAGE_KEY = "youshop_radar_memory_v1";
 
   const TAB_META = {
     painel: {
@@ -27,11 +34,11 @@
     },
     simulador: {
       title: "Simulador de Cenários",
-      subtitle: "Teste regras de risco, atrito mobile, recorrência e falsos alarmes",
+      subtitle: "Teste regras de risco, atrito mobile, recorrência e recuperação financeira",
     },
     replay: {
       title: "Assistente IA",
-      subtitle: "Análise conversacional com consulta direta aos sinais da carteira",
+      subtitle: "Especialistas coordenados, widgets interativos e Escudo LGPD",
     },
     seguranca: {
       title: "Segurança e Acesso",
@@ -75,6 +82,117 @@
     nenhum: "Sem falhas críticas",
     none: "Sem falhas críticas",
   };
+
+  const REDACTION_LABELS = {
+    email: "e-mail(s)",
+    cpf: "CPF(s)",
+    cnpj: "CNPJ(s)",
+    documento: "documento(s)",
+    telefone: "telefone(s)",
+    cartao: "cartão(ões)",
+    token: "token(s)/segredo(s)",
+  };
+
+  const SAMPLE_LOG_FILENAME = "webhook_erros_aurora.csv";
+  const SAMPLE_LOG_CONTENT = [
+    "timestamp,produtor,endpoint,http_status,erro,contato_tecnico,documento,telefone,chave_webhook",
+    "2026-11-16T09:14:22Z,Aurora Cosméticos,/webhooks/orders,401,assinatura_invalida,ti@auroracosmeticos.com.br,12.345.678/0001-99,(11) 98765-4321,whsec_9a8b7c6d5e4f3a2b1c",
+    "2026-11-17T14:02:10Z,Aurora Cosméticos,/webhooks/orders,401,assinatura_invalida,financeiro@auroracosmeticos.com.br,123.456.789-00,(11) 98765-4321,whsec_9a8b7c6d5e4f3a2b1c",
+    "2026-11-18T19:41:05Z,Aurora Cosméticos,/webhooks/checkout-pix,504,timeout_checkout_pix,ti@auroracosmeticos.com.br,12.345.678/0001-99,+55 11 98765-4321,whsec_9a8b7c6d5e4f3a2b1c",
+    "2026-11-19T10:15:44Z,Aurora Cosméticos,/webhooks/orders,401,assinatura_invalida,suporte@auroracosmeticos.com.br,123.456.789-00,98765-4321,whsec_9a8b7c6d5e4f3a2b1c",
+  ].join("\n");
+
+  // Toast rápido
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("show"), 2600);
+  }
+
+  // Escudo LGPD no navegador (espelho do api/chat.py)
+  function scrubPiiInBrowser(text) {
+    const rules = [
+      ["token", /(?:gsk_|sk_live_|sk_test_|whsec_|ghp_|Bearer\s+)[A-Za-z0-9_\-.]{10,}/g, "[TOKEN_OCULTADO]"],
+      ["email", /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b/g, "[EMAIL_OCULTADO]"],
+      ["cnpj", /\b\d{2}\.\d{3}\.\d{3}\/\d{4}-\d{2}\b/g, "[CNPJ_OCULTADO]"],
+      ["cpf", /\b\d{3}\.\d{3}\.\d{3}-\d{2}\b/g, "[CPF_OCULTADO]"],
+      ["documento", /\b(cpf|cnpj)(\s*[:=]\s*)\d{11,14}\b/gi, "$1$2[DOCUMENTO_OCULTADO]"],
+      ["cartao", /\b(?:\d{4}[-\s]){3}\d{3,4}\b/g, "[CARTAO_OCULTADO]"],
+      ["telefone", /(?:\+?55\s*)?(?:\(\d{2}\)\s*|\b\d{2}\s+)(?:9\d{4}|\d{4})-?\d{4}\b|\b9\d{4}-\d{4}\b/g, "[TELEFONE_OCULTADO]"],
+    ];
+
+    let cleaned = String(text || "");
+    const counts = {};
+    for (const [label, regex, replacement] of rules) {
+      const matches = cleaned.match(regex);
+      if (matches && matches.length > 0) {
+        counts[label] = (counts[label] || 0) + matches.length;
+        cleaned = cleaned.replace(regex, replacement);
+      }
+    }
+    return { cleaned, counts };
+  }
+
+  // Memória de tratativas (localStorage isolada por gerente)
+  function loadAllMemory() {
+    try {
+      const raw = localStorage.getItem(MEMORY_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return parsed && typeof parsed === "object" ? parsed : {};
+    } catch (_err) {
+      return {};
+    }
+  }
+
+  function saveAllMemory(store) {
+    try {
+      localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(store));
+    } catch (_err) {
+      // Navegação privada sem storage
+    }
+  }
+
+  function getManagerNotes(managerId) {
+    const store = loadAllMemory();
+    return Array.isArray(store[managerId]) ? store[managerId] : [];
+  }
+
+  function addAccountNote(producerId, producerName, rawNote) {
+    const cleaned = String(rawNote || "").trim().slice(0, 220);
+    if (!cleaned) return false;
+    const { cleaned: safeNote } = scrubPiiInBrowser(cleaned);
+    const store = loadAllMemory();
+    const list = Array.isArray(store[currentManagerId]) ? store[currentManagerId] : [];
+    const nowLabel = new Date().toLocaleDateString("pt-BR", {
+      day: "2-digit",
+      month: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+    });
+    list.push({
+      id: "note-" + Date.now(),
+      producer_id: producerId || "",
+      producer_name: producerName || "Carteira",
+      date: nowLabel,
+      note: safeNote,
+    });
+    store[currentManagerId] = list.slice(-20);
+    saveAllMemory(store);
+    renderMemoryBox();
+    return true;
+  }
+
+  function clearProducerNotes(producerId) {
+    const store = loadAllMemory();
+    const list = Array.isArray(store[currentManagerId]) ? store[currentManagerId] : [];
+    store[currentManagerId] = list.filter((n) => n.producer_id !== producerId);
+    saveAllMemory(store);
+    renderMemoryBox();
+  }
 
   function getManagerById(id) {
     if (!dashboardData || !dashboardData.managers) {
@@ -136,7 +254,13 @@
     return `<span class="vector-tag">${esc(label)}</span>`;
   }
 
-  // Roteiro guiado (sob demanda)
+  function specialistBadgeHtml(specId, label, routing) {
+    const safeId = ["radar", "payments", "outreach"].includes(specId) ? specId : "radar";
+    const suffix = routing === "auto" ? " (auto)" : "";
+    return `<span class="spec-badge spec-${safeId}">${esc(label || `#${safeId}`)}${esc(suffix)}</span>`;
+  }
+
+  // Roteiro guiado
   function markMissionDone(missionId) {
     if (completedMissions.has(missionId)) return;
     completedMissions.add(missionId);
@@ -158,11 +282,13 @@
   let activeTipBtn = null;
 
   function closeTooltip() {
+    if (!tipPopover) return;
     tipPopover.classList.remove("open");
     activeTipBtn = null;
   }
 
   function openTooltip(btn) {
+    if (!tipPopover) return;
     const title = btn.dataset.tipTitle || "Informação";
     const body = btn.dataset.tip || "";
     tipPopover.innerHTML = `<strong>${esc(title)}</strong>${esc(body)}`;
@@ -372,6 +498,31 @@
     return true;
   }
 
+  function renderAnalytics(allProducers) {
+    const matrixEl = document.getElementById("riskMatrixContainer");
+    const donutEl = document.getElementById("vectorDonutContainer");
+    if (matrixEl) {
+      matrixEl.innerHTML = renderRiskMatrixSvg(allProducers, selectedProducerId);
+      matrixEl.querySelectorAll(".matrix-point[data-pid]").forEach((node) => {
+        const selectFromChart = () => {
+          selectedProducerId = node.dataset.pid;
+          renderPortfolio();
+          renderDetail();
+        };
+        node.addEventListener("click", selectFromChart);
+        node.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            selectFromChart();
+          }
+        });
+      });
+    }
+    if (donutEl) {
+      donutEl.innerHTML = renderVectorBreakdownSvg(allProducers);
+    }
+  }
+
   function renderPortfolio() {
     const portfolio = dashboardData.portfolios[currentManagerId];
     const allProducers = portfolio.summary.producers;
@@ -383,6 +534,8 @@
     if (!selectedProducerId || !portfolio.details[selectedProducerId]) {
       selectedProducerId = allProducers[0] ? allProducers[0].producer_id : null;
     }
+
+    renderAnalytics(allProducers);
 
     if (filtered.length === 0) {
       listEl.innerHTML = `<div class="subtext" style="padding:20px 8px;text-align:center;">Nenhum produtor encontrado com os filtros atuais.</div>`;
@@ -473,6 +626,42 @@
     markMissionDone("isolation");
   }
 
+  function renderMemoryBox() {
+    const listEl = document.getElementById("memoryList");
+    const clearBtn = document.getElementById("memoryClearBtn");
+    if (!listEl || !selectedProducerId) return;
+
+    const notes = getManagerNotes(currentManagerId).filter(
+      (n) => n.producer_id === selectedProducerId
+    );
+
+    if (clearBtn) {
+      clearBtn.style.display = notes.length > 0 ? "inline-flex" : "none";
+    }
+
+    if (notes.length === 0) {
+      listEl.innerHTML =
+        '<div class="memory-empty">Nenhuma tratativa registrada para esta conta. As notas salvas aqui dão continuidade às análises do Assistente IA.</div>';
+      return;
+    }
+
+    listEl.innerHTML = notes
+      .slice()
+      .reverse()
+      .map(
+        (n) => `
+          <div class="memory-item">
+            <div class="memory-item-meta">
+              <span>${esc(n.producer_name)}</span>
+              <span>${esc(n.date)}</span>
+            </div>
+            <div>${esc(n.note)}</div>
+          </div>
+        `
+      )
+      .join("");
+  }
+
   function renderDetail() {
     const portfolio = dashboardData.portfolios[currentManagerId];
     const detail = portfolio.details[selectedProducerId];
@@ -529,9 +718,132 @@
         </tbody>
       </table>
     `;
+    renderMemoryBox();
   }
 
-  // Simulador + Paridade (17/17)
+  // Exportação de Dossiê Executivo (PDF nativo via @media print, sem pop-up)
+  function exportProducerDossier() {
+    if (!dashboardData || !selectedProducerId) {
+      showToast("Selecione um produtor antes de exportar o dossiê.");
+      return;
+    }
+
+    const portfolio = dashboardData.portfolios[currentManagerId];
+    const detail = portfolio && portfolio.details[selectedProducerId];
+    if (!detail) {
+      showToast("Não foi possível carregar os dados deste produtor.");
+      return;
+    }
+
+    const current = getManagerById(currentManagerId);
+    const sig = detail.signals;
+    const s7 = sig.signals_last_7d;
+    const weeks = detail.history.weekly_evolution;
+    const notes = getManagerNotes(currentManagerId).filter(
+      (n) => n.producer_id === selectedProducerId
+    );
+    const aiMemo = lastAiAnalysisByProducer[selectedProducerId] || "";
+    const salesText =
+      s7.sales_variation_vs_baseline_pct === null
+        ? "Sem histórico"
+        : `${s7.sales_variation_vs_baseline_pct > 0 ? "+" : ""}${s7.sales_variation_vs_baseline_pct.toFixed(1)}%`;
+
+    // IDs únicos de gradiente para o SVG imprimir colorido mesmo com o painel principal oculto
+    const svgChart = renderWeeklySvg(weeks)
+      .replace(/barNormalGrad/g, "dossierBarNormalGrad")
+      .replace(/barAlertGrad/g, "dossierBarAlertGrad");
+
+    const rowsHtml = weeks
+      .map(
+        (wk) =>
+          `<tr><td>${esc(wk.week_range)}</td><td>${wk.orders_count}</td><td>${esc(formatBrl(wk.revenue_brl))}</td><td>${wk.webhook_failure_rate_pct.toFixed(1)}%</td><td>${wk.tickets_opened}</td></tr>`
+      )
+      .join("");
+
+    const notesHtml = notes.length
+      ? `<ul style="margin:6px 0 0;padding-left:18px;font-size:12.5px;">${notes
+          .map((n) => `<li><strong>${esc(n.date)}:</strong> ${esc(n.note)}</li>`)
+          .join("")}</ul>`
+      : "<p class='dossier-muted'>Nenhuma tratativa registrada nesta sessão.</p>";
+
+    const aiSection = aiMemo
+      ? `<section class="dossier-box"><h2>Última análise do Assistente IA</h2><div style="font-size:12.5px;">${renderMarkdown(aiMemo)}</div></section>`
+      : "";
+
+    let printArea = document.getElementById("dossierPrintArea");
+    if (!printArea) {
+      printArea = document.createElement("div");
+      printArea.id = "dossierPrintArea";
+      printArea.className = "dossier-print-only";
+      document.body.appendChild(printArea);
+    }
+
+    printArea.innerHTML = `
+      <div class="dossier-head">
+        <div>
+          <div class="dossier-brand">YouShop Radar · Dossiê Preventivo de Conta</div>
+          <h1>${esc(sig.producer_name)}</h1>
+          <p class="dossier-muted">${esc(sig.category)} · ${sig.active_creators_count} creators ativos · Gerente: ${esc(current.name)} · Ref.: ${esc(formatDatePtBr(dashboardData.metadata.reference_date))}</p>
+        </div>
+        <div style="text-align:right;">
+          <div class="dossier-score">${sig.risk_score}/100</div>
+          <div class="dossier-muted">${esc(LEVEL_LABELS[sig.risk_level] || sig.risk_level)}</div>
+          <div class="dossier-muted">${esc(VECTOR_LABELS[sig.churn_vector] || sig.churn_vector || "")}</div>
+        </div>
+      </div>
+
+      <div class="dossier-kpis">
+        <div class="dossier-kpi"><span>Falha Webhook (7d)</span><strong>${s7.webhook_failure_rate_pct.toFixed(1)}%</strong><p class="dossier-muted">${esc(formatErrorLabel(s7.top_webhook_error))}</p></div>
+        <div class="dossier-kpi"><span>Vendas vs. Média</span><strong>${esc(salesText)}</strong><p class="dossier-muted">${s7.recent_orders_count} pedidos (7d)</p></div>
+        <div class="dossier-kpi"><span>Tickets Críticos</span><strong>${s7.open_critical_tickets}</strong><p class="dossier-muted">${s7.open_tickets_total} abertos no total</p></div>
+        <div class="dossier-kpi"><span>Receita em Risco</span><strong>${esc(formatBrl(sig.monthly_revenue_at_risk_brl))}</strong><p class="dossier-muted">GMV: ${esc(formatBrl(sig.projected_monthly_gmv_brl))}</p></div>
+      </div>
+
+      <section class="dossier-box">
+        <h2>Evolução semanal (últimas 4 semanas)</h2>
+        ${svgChart}
+        <table>
+          <thead><tr><th>Período</th><th>Pedidos</th><th>Receita</th><th>Webhook</th><th>Tickets</th></tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </section>
+
+      ${aiSection}
+
+      <section class="dossier-box">
+        <h2>Memória de tratativas registradas</h2>
+        ${notesHtml}
+      </section>
+
+      <div class="dossier-foot">
+        Relatório gerado pelo YouShop Radar (modo somente leitura · dados sintéticos de demonstração · revisão humana obrigatória antes de qualquer envio externo).
+      </div>
+    `;
+
+    const originalTitle = document.title;
+    const safeFileTitle = String(sig.producer_name || "Produtor")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/[^a-zA-Z0-9]+/g, "_");
+
+    document.title = `Dossie_${safeFileTitle}`;
+    document.body.classList.add("printing-dossier");
+
+    const cleanup = () => {
+      document.title = originalTitle;
+      document.body.classList.remove("printing-dossier");
+    };
+    window.addEventListener("afterprint", cleanup, { once: true });
+
+    markMissionDone("hitl");
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.print();
+      });
+    });
+  }
+
+  // Simulador + Paridade (17/17) + Projeção Financeira R_risco
   function runParityCheckInBrowser() {
     const badge = document.getElementById("parityBadge");
     const cases = dashboardData.parity_cases || [];
@@ -566,6 +878,8 @@
     const mobileDrop = parseFloat(document.getElementById("simMobileDrop").value);
     const recurringFail = parseFloat(document.getElementById("simRecurringFail").value);
     const seasonal = document.getElementById("simSeasonal").checked;
+    const monthlyGmv = parseFloat(document.getElementById("simMonthlyGmv").value);
+    const recoveryRate = parseFloat(document.getElementById("simRecoveryRate").value);
 
     document.getElementById("simWebhookRateVal").textContent = `${whRate.toFixed(1)}%`;
     document.getElementById("simSalesVarVal").textContent = noBaseline
@@ -574,6 +888,8 @@
     document.getElementById("simTicketsVal").textContent = String(tickets);
     document.getElementById("simMobileDropVal").textContent = `${mobileDrop.toFixed(1)}%`;
     document.getElementById("simRecurringFailVal").textContent = `${recurringFail.toFixed(1)}%`;
+    document.getElementById("simMonthlyGmvVal").textContent = formatBrl(monthlyGmv).replace(",00", "");
+    document.getElementById("simRecoveryRateVal").textContent = `${recoveryRate.toFixed(0)}%`;
 
     let errorsMap = {};
     if (whRate > 0) {
@@ -597,6 +913,12 @@
       dashboardData.scoring_config
     );
 
+    const nonRiskLevels = ["falso_alarme_tecnico", "baixo", "baixo_sazonalidade", "sem_baseline"];
+    const exposureFactor = nonRiskLevels.includes(res.risk_level) ? 0 : res.risk_score / 100;
+    const grossRiskBrl = monthlyGmv * exposureFactor;
+    const recoverableBrl = grossRiskBrl * (recoveryRate / 100);
+    const netRiskBrl = grossRiskBrl - recoverableBrl;
+
     lastSimState = {
       webhook_failure_rate_pct: whRate,
       error_type: errType,
@@ -607,6 +929,10 @@
       risk_score: res.risk_score,
       risk_level: res.risk_level,
       churn_vector: res.churn_vector,
+      monthly_gmv_brl: monthlyGmv,
+      recovery_rate_pct: recoveryRate,
+      recoverable_brl: Math.round(recoverableBrl * 100) / 100,
+      net_risk_brl: Math.round(netRiskBrl * 100) / 100,
     };
 
     const whSub = res.subscores.webhook || 0;
@@ -628,6 +954,14 @@
     document.getElementById("barSales").style.width = `${Math.min(100, salesSub)}%`;
     document.getElementById("barTkt").style.width = `${Math.min(100, tktSub)}%`;
     document.getElementById("barMobile").style.width = `${Math.min(100, (mobBonus / 15) * 100)}%`;
+
+    document.getElementById("simGrossRiskOut").textContent = formatBrl(grossRiskBrl);
+    document.getElementById("simRecoverableOut").textContent = formatBrl(recoverableBrl);
+    document.getElementById("simNetRiskOut").textContent = formatBrl(netRiskBrl);
+    document.getElementById("simRecoveryFormula").textContent =
+      exposureFactor === 0
+        ? "Sem exposição financeira ativa neste cenário (classificação de baixo risco ou falso alarme)."
+        : `Fator de risco ${(exposureFactor * 100).toFixed(0)}% sobre ${formatBrl(monthlyGmv)} com ${recoveryRate.toFixed(0)}% de recuperação projetada.`;
 
     if (fromUserAction) {
       markMissionDone("simulator");
@@ -654,6 +988,285 @@
     document.getElementById("simRecurringFail").value = Number(c.recurring_failure_rate_pct || 0);
     document.getElementById("simSeasonal").checked = Boolean(c.seasonal_pattern);
     updateSimulator(true);
+  }
+
+  // Anexos + Escudo LGPD
+  function renderAttachmentBanner() {
+    const banner = document.getElementById("attachmentBanner");
+    const metaEl = document.getElementById("attachmentMeta");
+    const badgesEl = document.getElementById("attachmentBadges");
+    const previewEl = document.getElementById("attachmentPreviewContent");
+
+    if (!pendingAttachment) {
+      banner.classList.remove("active");
+      return;
+    }
+
+    const totalMasked = Object.values(pendingAttachment.redactions || {}).reduce(
+      (acc, n) => acc + n,
+      0
+    );
+    const truncNote = pendingAttachment.truncated ? " · leitura truncada em 4.500 caracteres" : "";
+    metaEl.innerHTML = `<strong>${esc(pendingAttachment.filename)}</strong> · ${totalMasked} dado(s) sensível(is) mascarado(s) antes do envio${esc(truncNote)}`;
+
+    const entries = Object.entries(pendingAttachment.redactions || {});
+    badgesEl.innerHTML =
+      entries.length > 0
+        ? entries
+            .map(
+              ([key, qty]) =>
+                `<span class="redaction-chip">${qty} ${esc(REDACTION_LABELS[key] || key)} ocultado(s)</span>`
+            )
+            .join("")
+        : `<span class="redaction-chip">Nenhum dado pessoal detectado no arquivo</span>`;
+
+    previewEl.textContent = pendingAttachment.sanitizedContent;
+    banner.classList.add("active");
+  }
+
+  function attachTextDocument(filename, rawText) {
+    const fallbackEl = document.getElementById("liveFallbackNotice");
+    fallbackEl.classList.remove("active");
+
+    const lower = String(filename || "").toLowerCase();
+    const validExt = ALLOWED_EXTS.some((ext) => lower.endsWith(ext));
+    if (!validExt) {
+      fallbackEl.innerHTML = `<strong>Formato não suportado:</strong> anexe arquivos ${ALLOWED_EXTS.join(", ")}.`;
+      fallbackEl.classList.add("active");
+      return;
+    }
+
+    const trimmed = String(rawText || "").trim();
+    if (!trimmed) {
+      fallbackEl.innerHTML = "<strong>Arquivo vazio:</strong> selecione um arquivo com conteúdo textual.";
+      fallbackEl.classList.add("active");
+      return;
+    }
+
+    const truncated = trimmed.length > MAX_ATTACHMENT_CHARS;
+    const sliced = trimmed.slice(0, MAX_ATTACHMENT_CHARS);
+    const { cleaned, counts } = scrubPiiInBrowser(sliced);
+
+    pendingAttachment = {
+      filename: String(filename).slice(0, 80),
+      sanitizedContent: cleaned,
+      redactions: counts,
+      truncated,
+    };
+    renderAttachmentBanner();
+  }
+
+  // Widgets MCP Apps embutidos na resposta do chat (Etapa 3)
+  function renderMcpWidgetHtml(widget) {
+    if (!widget || !widget.type) return "";
+
+    if (widget.type === "producer_card") {
+      const sig = widget.signals || {};
+      const s7 = sig.signals_last_7d || {};
+      const pid = widget.producer_id || sig.producer_id || "";
+      const pname = widget.producer_name || sig.producer_name || "Produtor";
+      const weeks = widget.weekly_evolution;
+      const chartHtml =
+        weeks && weeks.length
+          ? `<div class="svg-wrap" style="margin-top:8px;">${renderWeeklySvg(weeks)}</div>`
+          : "";
+
+      const kpisHtml =
+        sig.risk_score !== undefined
+          ? `
+            <div class="mcp-widget-kpis">
+              <div class="mcp-kpi"><span>Score de Risco</span><strong>${sig.risk_score}/100</strong></div>
+              <div class="mcp-kpi"><span>Webhook (7d)</span><strong>${Number(s7.webhook_failure_rate_pct || 0).toFixed(1)}%</strong></div>
+              <div class="mcp-kpi"><span>Receita em Risco</span><strong>${esc(formatBrl(sig.monthly_revenue_at_risk_brl))}</strong></div>
+            </div>
+          `
+          : "";
+
+      return `
+        <div class="mcp-widget">
+          <div class="mcp-widget-head">
+            <div class="mcp-widget-title">
+              <span class="mcp-app-tag">MCP App</span>
+              <span>${esc(pname)}</span>
+            </div>
+            ${sig.risk_level ? badgeHtml(sig.risk_level) : ""}
+          </div>
+          ${kpisHtml}
+          ${chartHtml}
+          ${
+            pid
+              ? `
+                <div class="mcp-widget-actions">
+                  <button type="button" class="btn sm" data-open-producer="${esc(pid)}">Abrir no Painel</button>
+                  <button type="button" class="btn sm" data-draft-producer="${esc(pname)}">Gerar rascunho WhatsApp</button>
+                </div>
+              `
+              : ""
+          }
+        </div>
+      `;
+    }
+
+    if (widget.type === "portfolio_overview") {
+      const producers = widget.producers || [];
+      const rows = producers
+        .map(
+          (p) => `
+            <div class="mcp-mini-row">
+              <div><strong>${esc(p.producer_name)}</strong> · ${esc(VECTOR_LABELS[p.churn_vector] || p.churn_vector || "")}</div>
+              <div style="display:flex;align-items:center;gap:6px;">
+                ${badgeHtml(p.risk_level)}
+                <strong>${p.risk_score}</strong>
+                <button type="button" class="btn sm" data-open-producer="${esc(p.producer_id)}">Abrir</button>
+              </div>
+            </div>
+          `
+        )
+        .join("");
+
+      const donutHtml = producers.length
+        ? `<div class="svg-wrap" style="margin-bottom:10px;">${renderVectorBreakdownSvg(producers)}</div>`
+        : "";
+
+      return `
+        <div class="mcp-widget">
+          <div class="mcp-widget-head">
+            <div class="mcp-widget-title">
+              <span class="mcp-app-tag">MCP App</span>
+              <span>Resumo interativo da carteira (${widget.flagged_count || producers.length} priorizado(s))</span>
+            </div>
+            <strong>${esc(formatBrl(widget.flagged_monthly_revenue_at_risk_brl))}/mês</strong>
+          </div>
+          ${donutHtml}
+          <div class="mcp-mini-list">${rows}</div>
+        </div>
+      `;
+    }
+
+    if (widget.type === "simulation_recovery" && widget.simulation) {
+      const sim = widget.simulation;
+      return `
+        <div class="mcp-widget">
+          <div class="mcp-widget-head">
+            <div class="mcp-widget-title">
+              <span class="mcp-app-tag">MCP App</span>
+              <span>Projeção financeira sincronizada do Simulador</span>
+            </div>
+            ${sim.risk_level ? badgeHtml(sim.risk_level) : ""}
+          </div>
+          <div class="mcp-widget-kpis">
+            <div class="mcp-kpi"><span>Score Simulado</span><strong>${sim.risk_score ?? "--"}/100</strong></div>
+            <div class="mcp-kpi"><span>Recuperável/Mês</span><strong style="color:var(--green);">${esc(formatBrl(sim.recoverable_brl))}</strong></div>
+            <div class="mcp-kpi"><span>Risco Líquido</span><strong style="color:var(--red);">${esc(formatBrl(sim.net_risk_brl))}</strong></div>
+          </div>
+        </div>
+      `;
+    }
+
+    return "";
+  }
+
+  function deriveWidgetFromReplayCalls(toolCalls) {
+    if (!Array.isArray(toolCalls) || !toolCalls.length) return null;
+    let signals = null;
+    let history = null;
+    let portfolio = null;
+
+    for (const tc of toolCalls) {
+      const name = tc.tool || tc.name;
+      const res = tc.result || tc.output;
+      if (!res || typeof res !== "object" || res.error) continue;
+      if (name === "get_producer_signals") signals = res;
+      if (name === "get_signal_history") history = res;
+      if (name === "list_at_risk_producers") portfolio = res;
+    }
+
+    if (signals || history) {
+      return {
+        type: "producer_card",
+        producer_id: (signals || history).producer_id,
+        producer_name: (signals || history).producer_name,
+        signals,
+        weekly_evolution: history ? history.weekly_evolution : null,
+      };
+    }
+    if (portfolio) {
+      return {
+        type: "portfolio_overview",
+        flagged_count: portfolio.flagged_count,
+        flagged_monthly_revenue_at_risk_brl: portfolio.flagged_monthly_revenue_at_risk_brl || 0,
+        producers: (portfolio.producers || []).slice(0, 5),
+      };
+    }
+    return null;
+  }
+
+  function wireWidgetAndMessageActions(container, answerText, widget) {
+    container.querySelectorAll("[data-open-producer]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pid = btn.dataset.openProducer;
+        const portfolio = dashboardData.portfolios[currentManagerId];
+        if (pid && portfolio.details[pid]) {
+          selectedProducerId = pid;
+          activateTab("painel");
+          history.replaceState(null, "", "#painel");
+          renderPortfolio();
+          renderDetail();
+        }
+      });
+    });
+
+    container.querySelectorAll("[data-draft-producer]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const pname = btn.dataset.draftProducer;
+        setSpecialist("outreach");
+        sendLiveMessage(
+          `Gere um rascunho consultivo de WhatsApp para ${pname} sem jargões técnicos e sem enviar.`
+        );
+      });
+    });
+
+    const copyBtn = container.querySelector("[data-copy-answer]");
+    if (copyBtn) {
+      copyBtn.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(answerText);
+          showToast("Resposta copiada para a área de transferência.");
+        } catch (_err) {
+          showToast("Não foi possível copiar automaticamente.");
+        }
+      });
+    }
+
+    const saveNoteBtn = container.querySelector("[data-save-memory]");
+    if (saveNoteBtn) {
+      saveNoteBtn.addEventListener("click", () => {
+        const pid = (widget && widget.producer_id) || selectedProducerId;
+        const portfolio = dashboardData.portfolios[currentManagerId];
+        const detail = portfolio.details[pid];
+        const pname =
+          (widget && widget.producer_name) ||
+          (detail && detail.signals.producer_name) ||
+          "Carteira";
+        const snippet = String(answerText || "")
+          .replace(/[#*_`>\n]+/g, " ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 175);
+        if (addAccountNote(pid, pname, `IA: ${snippet}...`)) {
+          markMissionDone("hitl");
+          showToast(`Tratativa salva na memória de ${pname}.`);
+        }
+      });
+    }
+  }
+
+  // Especialistas
+  function setSpecialist(specId) {
+    selectedSpecialist = specId;
+    document.querySelectorAll("#specialistBar .specialist-pill").forEach((pill) => {
+      pill.classList.toggle("active", pill.dataset.spec === specId);
+    });
   }
 
   // Modo IA: Chat ao Vivo vs Sessões Auditadas
@@ -684,7 +1297,11 @@
     }
     const lvl = LEVEL_LABELS[pendingSimContext.risk_level] || pendingSimContext.risk_level;
     const vec = VECTOR_LABELS[pendingSimContext.churn_vector] || pendingSimContext.churn_vector;
-    summary.textContent = `Score ${pendingSimContext.risk_score} (${lvl}, ${vec}, mobile ${pendingSimContext.mobile_checkout_drop_pct}%, recorrência ${pendingSimContext.recurring_failure_rate_pct}%)`;
+    const recText =
+      pendingSimContext.recoverable_brl > 0
+        ? `, recuperável ${formatBrl(pendingSimContext.recoverable_brl)}/mês`
+        : "";
+    summary.textContent = `Score ${pendingSimContext.risk_score} (${lvl}, ${vec}${recText})`;
     banner.classList.add("active");
   }
 
@@ -697,6 +1314,7 @@
     wrap.innerHTML = html;
     thread.appendChild(wrap);
     thread.scrollTop = thread.scrollHeight;
+    return wrap;
   }
 
   async function sendLiveMessage(text) {
@@ -711,27 +1329,35 @@
 
     if (!liveAiAvailable) {
       fallbackEl.innerHTML =
-        "<strong>Chat ao vivo indisponível neste ambiente:</strong> abrindo as <strong>Sessões Auditadas</strong> para inspecionar os casos gravados.";
+        "<strong>Chat ao vivo indisponível neste ambiente:</strong> abrindo as <strong>Sessões Auditadas</strong> com widgets MCP Apps para você inspecionar os 5 cenários gravados.";
       fallbackEl.classList.add("active");
       setAiMode("replay");
       return;
     }
 
+    const activeAttachment = pendingAttachment ? { ...pendingAttachment } : null;
+    const attachTagHtml = activeAttachment
+      ? `<div class="msg-attach-tag">Anexo protegido: ${esc(activeAttachment.filename)}</div>`
+      : "";
+
     appendChatNode(`
       <div class="chat-msg-user">
         <div class="msg-author">${esc(current.name)}</div>
         <div>${esc(cleaned)}</div>
+        ${attachTagHtml}
       </div>
     `);
 
     const loadingId = "loading-" + Date.now();
     appendChatNode(
-      `<div id="${loadingId}" class="chat-msg-ai"><span style="color:var(--muted);font-size:0.85rem;">Consultando dados da carteira e preparando análise...</span></div>`
+      `<div id="${loadingId}" class="chat-msg-ai"><span style="color:var(--muted);font-size:0.85rem;">Acionando especialista e consultando ferramentas da carteira...</span></div>`
     );
 
     inputEl.value = "";
     document.getElementById("liveCharCount").textContent = "0/400";
     sendBtn.disabled = true;
+
+    const recentNotes = getManagerNotes(currentManagerId).slice(-5);
 
     try {
       const resp = await fetch("/api/chat", {
@@ -739,9 +1365,17 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           manager_id: currentManagerId,
+          specialist: selectedSpecialist,
           message: cleaned,
           history: liveHistory.slice(-6),
           simulation_context: pendingSimContext,
+          account_memory: recentNotes,
+          attachment: activeAttachment
+            ? {
+                filename: activeAttachment.filename,
+                content: activeAttachment.sanitizedContent,
+              }
+            : null,
         }),
       });
       const data = await resp.json();
@@ -762,21 +1396,68 @@
       liveHistory.push({ role: "user", content: cleaned });
       liveHistory.push({ role: "assistant", content: data.answer });
 
+      if (data.ui_widget && data.ui_widget.producer_id) {
+        lastAiAnalysisByProducer[data.ui_widget.producer_id] = data.answer;
+      } else if (selectedProducerId) {
+        lastAiAnalysisByProducer[selectedProducerId] = data.answer;
+      }
+
       const tools = data.tool_calls || [];
+      const specBadge = specialistBadgeHtml(
+        data.specialist,
+        data.specialist_label || data.specialist_tag,
+        data.specialist_routing
+      );
+      const shieldPill = data.attachment_used
+        ? `<span class="audit-pill shield">Anexo higienizado (${esc(data.attachment_filename || "arquivo")})</span>`
+        : "";
+      const memPill =
+        data.account_memory_used > 0
+          ? `<span class="audit-pill shield">Memória: ${data.account_memory_used} nota(s)</span>`
+          : "";
+      const widgetHtml = renderMcpWidgetHtml(data.ui_widget);
+
       const xrayHtml = `
         <details class="xray">
           <summary>Inspecionar fontes e auditoria (${tools.length} consulta(s) · ${data.latency_ms} ms)</summary>
-          <pre class="json-pre">${esc(JSON.stringify({ model: data.model, simulation_context_used: data.simulation_context_used, tool_calls: tools }, null, 2))}</pre>
+          <pre class="json-pre">${esc(
+            JSON.stringify(
+              {
+                model: data.model,
+                specialist: data.specialist,
+                specialist_routing: data.specialist_routing,
+                widget_type: data.ui_widget ? data.ui_widget.type : null,
+                account_memory_used: data.account_memory_used,
+                attachment_used: data.attachment_used,
+                pii_redactions_server: data.pii_redactions,
+                tool_calls: tools,
+              },
+              null,
+              2
+            )
+          )}</pre>
         </details>
       `;
 
-      appendChatNode(`
+      const node = appendChatNode(`
         <div class="chat-msg-ai">
-          <div class="audit-pill">Baseado em ${tools.length} consulta(s) da carteira</div>
+          <div class="audit-pill-row">
+            ${specBadge}
+            <span class="audit-pill">${tools.length} consulta(s) na carteira</span>
+            ${shieldPill}
+            ${memPill}
+          </div>
           <div>${renderMarkdown(data.answer)}</div>
+          ${widgetHtml}
+          <div class="chat-msg-actions">
+            <button type="button" class="btn sm" data-copy-answer="1">Copiar texto</button>
+            <button type="button" class="btn sm" data-save-memory="1">Registrar como tratativa</button>
+          </div>
           ${xrayHtml}
         </div>
       `);
+
+      wireWidgetAndMessageActions(node, data.answer, data.ui_widget);
 
       markMissionDone("ai_xray");
       if (
@@ -863,6 +1544,9 @@
       ? `Auditoria aprovada (${gc.checked_count ?? 0} métricas conferidas nos dados)`
       : "Aviso de auditoria";
 
+    const replayWidget = deriveWidgetFromReplayCalls(step.mcp_tool_calls);
+    const widgetHtml = renderMcpWidgetHtml(replayWidget);
+
     const xrayPayload = {
       mcp_prompt_used: step.mcp_prompt_used,
       mcp_tool_calls: step.mcp_tool_calls,
@@ -870,15 +1554,22 @@
       policy_check: pc,
     };
 
-    document.getElementById("sceneContainer").innerHTML = `
+    const sceneEl = document.getElementById("sceneContainer");
+    sceneEl.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;">
         <div class="chat-msg-user">
           <div class="msg-author">${esc(mgr.name)} · ${esc(step.badge)}</div>
           <div>${esc(step.user_message)}</div>
         </div>
         <div class="chat-msg-ai">
-          <div class="audit-pill">${esc(auditText)}</div>
+          <div class="audit-pill-row">
+            <span class="audit-pill">${esc(auditText)}</span>
+          </div>
           <div>${renderMarkdown(step.assistant_response)}</div>
+          ${widgetHtml}
+          <div class="chat-msg-actions">
+            <button type="button" class="btn sm" data-copy-answer="1">Copiar texto</button>
+          </div>
           <details class="xray" id="replayXray">
             <summary>Inspecionar chamadas técnicas e JSON auditado (${(step.mcp_tool_calls || []).length} consulta(s))</summary>
             <pre class="json-pre">${esc(JSON.stringify(xrayPayload, null, 2))}</pre>
@@ -886,6 +1577,8 @@
         </div>
       </div>
     `;
+
+    wireWidgetAndMessageActions(sceneEl, step.assistant_response, replayWidget);
 
     const xrayEl = document.getElementById("replayXray");
     if (xrayEl) {
@@ -953,7 +1646,12 @@
       });
     });
 
-    // Botão "Analisar na IA" direto do detalhe do produtor
+    // Exportar Dossiê (PDF) e Analisar na IA direto do detalhe do produtor
+    const exportBtn = document.getElementById("exportDossierBtn");
+    if (exportBtn) {
+      exportBtn.addEventListener("click", exportProducerDossier);
+    }
+
     document.getElementById("askAiProducerBtn").addEventListener("click", () => {
       const portfolio = dashboardData.portfolios[currentManagerId];
       const detail = portfolio.details[selectedProducerId];
@@ -970,6 +1668,33 @@
         setAiMode("replay");
       }
     });
+
+    // Memória de tratativas no detalhe
+    const memoryForm = document.getElementById("memoryForm");
+    if (memoryForm) {
+      memoryForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const input = document.getElementById("memoryInput");
+        const portfolio = dashboardData.portfolios[currentManagerId];
+        const detail = portfolio.details[selectedProducerId];
+        if (!detail) return;
+        if (addAccountNote(selectedProducerId, detail.signals.producer_name, input.value)) {
+          input.value = "";
+          markMissionDone("hitl");
+          showToast("Tratativa registrada na memória da conta.");
+        }
+      });
+    }
+
+    const memoryClearBtn = document.getElementById("memoryClearBtn");
+    if (memoryClearBtn) {
+      memoryClearBtn.addEventListener("click", () => {
+        if (selectedProducerId) {
+          clearProducerNotes(selectedProducerId);
+          showToast("Notas desta conta removidas.");
+        }
+      });
+    }
 
     // Validador de isolamento
     document.getElementById("customLookupBtn").addEventListener("click", () => {
@@ -989,6 +1714,8 @@
       "simMobileDrop",
       "simRecurringFail",
       "simSeasonal",
+      "simMonthlyGmv",
+      "simRecoveryRate",
     ].forEach((id) => {
       document.getElementById(id).addEventListener("input", () => updateSimulator(true));
       document.getElementById(id).addEventListener("change", () => updateSimulator(true));
@@ -1007,7 +1734,7 @@
       if (liveAiAvailable) {
         setAiMode("live");
         sendLiveMessage(
-          "Analise o cenário atual sincronizado do simulador: explique a causa provável e qual ação prática o Comercial deve tomar."
+          `Analise o cenário atual do simulador (GMV ${formatBrl(lastSimState.monthly_gmv_brl)}, recuperação projetada de ${formatBrl(lastSimState.recoverable_brl)}/mês e risco líquido de ${formatBrl(lastSimState.net_risk_brl)}/mês): explique a causa provável e a melhor ação comercial.`
         );
       } else {
         setAiMode("live");
@@ -1017,6 +1744,39 @@
     document.getElementById("clearSimContextBtn").addEventListener("click", () => {
       pendingSimContext = null;
       renderSimContextBanner();
+    });
+
+    // Seletor de Especialista
+    document.querySelectorAll("#specialistBar .specialist-pill").forEach((pill) => {
+      pill.addEventListener("click", () => setSpecialist(pill.dataset.spec));
+    });
+
+    // Eventos de Anexo + Escudo LGPD
+    const fileInput = document.getElementById("attachFileInput");
+    document.getElementById("attachFileBtn").addEventListener("click", () => {
+      fileInput.value = "";
+      fileInput.click();
+    });
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      const text = await file.text();
+      attachTextDocument(file.name, text);
+    });
+
+    document.getElementById("loadSampleAttachBtn").addEventListener("click", () => {
+      attachTextDocument(SAMPLE_LOG_FILENAME, SAMPLE_LOG_CONTENT);
+      const chatInput = document.getElementById("liveChatInput");
+      if (!chatInput.value.trim()) {
+        chatInput.value =
+          "Cruze o log anexado com os sinais recentes da Aurora Cosméticos e indique os próximos passos para o Comercial.";
+        document.getElementById("liveCharCount").textContent = `${chatInput.value.length}/400`;
+      }
+    });
+
+    document.getElementById("clearAttachmentBtn").addEventListener("click", () => {
+      pendingAttachment = null;
+      renderAttachmentBanner();
     });
 
     // Alternância e envio no Assistente IA
@@ -1040,7 +1800,7 @@
     document.getElementById("liveChatClearBtn").addEventListener("click", () => {
       liveHistory = [];
       document.getElementById("liveChatMessages").innerHTML =
-        '<div class="chat-empty"><strong>Conversa limpa</strong>Escolha uma sugestão acima ou envie uma nova pergunta.</div>';
+        '<div class="chat-empty"><strong>Conversa limpa</strong>Escolha uma sugestão acima, anexe um log operacional ou envie uma nova pergunta.</div>';
     });
 
     renderProfileSwitcher();

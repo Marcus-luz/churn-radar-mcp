@@ -120,16 +120,16 @@
             <p>Tente abrir um produtor de outra conta na tela de Segurança e Acesso.</p>
           </button>
           <button type="button" class="tour-step" data-mission="simulator" data-go-tab="simulador">
-            <div class="tour-step-top"><span>Simulador de cenários</span><span class="mission-mark">○</span></div>
-            <p>Ajuste atrito mobile, recorrência ou falso alarme técnico nos controles.</p>
+            <div class="tour-step-top"><span>Simulador financeiro</span><span class="mission-mark">○</span></div>
+            <p>Ajuste atrito mobile, recorrência ou recuperação financeira nos controles.</p>
           </button>
           <button type="button" class="tour-step" data-mission="ai_xray" data-go-tab="replay">
-            <div class="tour-step-top"><span>Assistente IA e auditoria</span><span class="mission-mark">○</span></div>
-            <p>Faça uma pergunta no chat e abra os dados consultados no servidor.</p>
+            <div class="tour-step-top"><span>IA, Widgets e LGPD</span><span class="mission-mark">○</span></div>
+            <p>Anexe um log com dados pessoais, veja o widget interativo e a auditoria.</p>
           </button>
           <button type="button" class="tour-step" data-mission="hitl" data-go-tab="simulador">
-            <div class="tour-step-top"><span>Simulação na IA</span><span class="mission-mark">○</span></div>
-            <p>Envie um cenário simulado para a IA ou peça um rascunho de abordagem.</p>
+            <div class="tour-step-top"><span>Simulação e Dossiê</span><span class="mission-mark">○</span></div>
+            <p>Envie uma simulação para a IA, registre uma tratativa ou exporte o dossiê.</p>
           </button>
         </div>
       </section>
@@ -138,6 +138,34 @@
         <!-- TELA 1: CARTEIRA -->
         <section id="tab-painel" class="panel active">
           <div id="kpiGrid" class="kpi-grid"></div>
+
+          <div class="analytics-grid">
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <h2>
+                    Matriz Risco × Receita Exposta
+                    <button type="button" class="tip-btn" data-tip-title="Priorização por impacto financeiro" data-tip="Cruza o score determinístico com a receita mensal em risco. Clique em qualquer ponto para abrir os detalhes do produtor.">?</button>
+                  </h2>
+                  <p class="subtext">Clique em um ponto para inspecionar o produtor no painel abaixo.</p>
+                </div>
+              </div>
+              <div class="svg-wrap" id="riskMatrixContainer"></div>
+            </div>
+
+            <div class="chart-card">
+              <div class="chart-card-head">
+                <div>
+                  <h2>
+                    Receita em Risco por Vetor
+                    <button type="button" class="tip-btn" data-tip-title="Origem da perda potencial" data-tip="Separa o faturamento exposto entre falhas técnicas, inadimplência recorrente e queda comercial para direcionar a abordagem correta.">?</button>
+                  </h2>
+                  <p class="subtext">Quanto do risco exige correção técnica, cobrança ou ação comercial.</p>
+                </div>
+              </div>
+              <div class="svg-wrap" id="vectorDonutContainer"></div>
+            </div>
+          </div>
 
           <div class="workspace-split">
             <div class="card">
@@ -187,11 +215,30 @@
                     <h3>Evolução das últimas 4 semanas</h3>
                     <p class="subtext" style="margin-top:2px;">Barras azuis: pedidos pagos. Linha vermelha: falha de webhook (%).</p>
                   </div>
-                  <button type="button" id="askAiProducerBtn" class="btn primary">Analisar na IA</button>
+                  <div class="detail-actions">
+                    <button type="button" id="exportDossierBtn" class="btn">Exportar Dossiê (PDF)</button>
+                    <button type="button" id="askAiProducerBtn" class="btn primary">Analisar na IA</button>
+                  </div>
                 </div>
 
                 <div class="svg-wrap" id="weeklySvgContainer"></div>
                 <div id="weeklyTableContainer" style="margin-top:12px;"></div>
+
+                <!-- MEMÓRIA DE TRATATIVAS DA CONTA -->
+                <div class="memory-box">
+                  <div class="memory-head">
+                    <h3>
+                      Memória de tratativas
+                      <button type="button" class="tip-btn" data-tip-title="Continuidade entre sessões" data-tip="Notas registradas aqui ficam salvas localmente na carteira e são enviadas (higienizadas pelo Escudo LGPD) para o Assistente IA manter continuidade no acompanhamento.">?</button>
+                    </h3>
+                    <button type="button" id="memoryClearBtn" class="btn sm" style="display:none;">Limpar notas</button>
+                  </div>
+                  <div id="memoryList" class="memory-list"></div>
+                  <form id="memoryForm" class="memory-form">
+                    <input type="text" id="memoryInput" maxlength="220" placeholder="Registrar contato, encaminhamento técnico ou próximo passo..." autocomplete="off" />
+                    <button type="submit" class="btn sm primary">Salvar</button>
+                  </form>
+                </div>
               </div>
             </div>
           </div>
@@ -280,6 +327,21 @@
                   <input type="range" id="simRecurringFail" min="0" max="35" step="0.5" value="0" />
                 </div>
               </div>
+
+              <div class="sim-section">
+                <div class="sim-section-title">Impacto Financeiro e Recuperação</div>
+                <div class="control-group">
+                  <label for="simMonthlyGmv">GMV mensal estimado do produtor <span id="simMonthlyGmvVal">R$ 120.000</span></label>
+                  <input type="range" id="simMonthlyGmv" min="10000" max="500000" step="5000" value="120000" />
+                </div>
+                <div class="control-group">
+                  <label for="simRecoveryRate">
+                    <span>Taxa de recuperação com ação preventiva <button type="button" class="tip-btn" data-tip-title="Fórmula de risco líquido" data-tip="Aplica R_risco = GMV × F × (1 - R_rec), estimando quanto da receita exposta volta ao caixa ao ativar correção técnica ou régua de cobrança.">?</button></span>
+                    <span id="simRecoveryRateVal">45%</span>
+                  </label>
+                  <input type="range" id="simRecoveryRate" min="0" max="80" step="5" value="45" />
+                </div>
+              </div>
             </div>
 
             <div class="sticky-col">
@@ -316,6 +378,25 @@
                   </div>
                 </div>
 
+                <div class="recovery-card">
+                  <div class="recovery-title">Projeção Financeira Mensal</div>
+                  <div class="recovery-grid">
+                    <div class="recovery-metric">
+                      <span>Exposição bruta</span>
+                      <strong id="simGrossRiskOut">R$ 0,00</strong>
+                    </div>
+                    <div class="recovery-metric good">
+                      <span>Recuperável</span>
+                      <strong id="simRecoverableOut">R$ 0,00</strong>
+                    </div>
+                    <div class="recovery-metric net">
+                      <span>Risco líquido</span>
+                      <strong id="simNetRiskOut">R$ 0,00</strong>
+                    </div>
+                  </div>
+                  <div id="simRecoveryFormula" class="recovery-formula"></div>
+                </div>
+
                 <button type="button" id="sendSimToAiBtn" class="btn lime" style="width:100%;padding:11px 16px;">
                   Analisar cenário no Assistente IA
                 </button>
@@ -331,7 +412,7 @@
               <div>
                 <h2 style="font-size:0.98rem;margin:0;color:var(--navy);">
                   Assistente analítico
-                  <button type="button" class="tip-btn" data-tip-title="Execução segura no servidor" data-tip="As perguntas passam pelo backend serverless, que consulta ferramentas somente leitura restritas à carteira ativa e aplica limites de uso por sessão.">?</button>
+                  <button type="button" class="tip-btn" data-tip-title="Especialistas + Widgets MCP Apps" data-tip="As perguntas passam pelo Escudo LGPD, são direcionadas ao especialista ideal (#radar, #payments ou #outreach) e retornam widgets visuais interativos direto na conversa.">?</button>
                 </h2>
                 <div class="subtext" style="margin-top:2px;">Carteira ativa: <strong id="liveManagerLabel">Ana Silva</strong> (somente leitura)</div>
               </div>
@@ -345,9 +426,48 @@
             <div id="liveChatPane" class="ai-body">
               <div id="liveFallbackNotice" class="fallback-banner"></div>
 
+              <!-- SELETOR DE ESPECIALISTA COORDENADO -->
+              <div class="specialist-row" id="specialistBar" role="group" aria-label="Especialista coordenado">
+                <span class="specialist-label">Especialista:</span>
+                <button type="button" class="specialist-pill active" data-spec="auto">Automático</button>
+                <button type="button" class="specialist-pill" data-spec="radar">#radar · Triagem</button>
+                <button type="button" class="specialist-pill" data-spec="payments">#payments · Webhooks e Checkout</button>
+                <button type="button" class="specialist-pill" data-spec="outreach">#outreach · Rascunhos HITL</button>
+              </div>
+
               <div id="simContextBanner" class="context-banner">
                 <div><strong>Cenário do Simulador anexado:</strong> <span id="simContextSummary"></span></div>
                 <button type="button" id="clearSimContextBtn" class="btn">Remover</button>
+              </div>
+
+              <!-- BARRA DE ANEXO + ESCUDO LGPD -->
+              <div class="attach-bar">
+                <div class="attach-bar-left">
+                  <input type="file" id="attachFileInput" accept=".csv,.json,.txt,.md,.log" hidden />
+                  <button type="button" id="attachFileBtn" class="btn">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
+                    <span>Anexar log ou relatório</span>
+                  </button>
+                  <button type="button" id="loadSampleAttachBtn" class="btn">
+                    Carregar log de exemplo (testar LGPD)
+                  </button>
+                </div>
+                <span class="attach-hint">CSV, JSON, TXT, MD ou LOG · E-mails, CPF/CNPJ, telefones e tokens são mascarados automaticamente</span>
+              </div>
+
+              <div id="attachmentBanner" class="attach-banner">
+                <div class="attach-banner-top">
+                  <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <span class="lgpd-pill">Escudo LGPD ativo</span>
+                    <span id="attachmentMeta"></span>
+                  </div>
+                  <button type="button" id="clearAttachmentBtn" class="btn">Remover anexo</button>
+                </div>
+                <div id="attachmentBadges" class="redaction-chips"></div>
+                <details class="attach-preview">
+                  <summary>Visualizar texto higienizado que será enviado à IA</summary>
+                  <pre id="attachmentPreviewContent"></pre>
+                </details>
               </div>
 
               <div class="chip-row" id="promptChips">
@@ -360,18 +480,18 @@
               <div id="liveChatMessages" class="chat-thread">
                 <div class="chat-empty">
                   <strong>Pronto para analisar sua carteira</strong>
-                  Escolha uma sugestão acima ou faça sua pergunta abaixo. Cada resposta inclui os dados retornados pelo servidor para auditoria.
+                  Escolha uma sugestão acima, anexe um log operacional ou faça sua pergunta abaixo. As respostas incluem widgets interativos e auditoria completa.
                 </div>
               </div>
 
               <form id="liveChatForm" class="chat-form">
                 <div class="chat-input-row">
-                  <input type="text" id="liveChatInput" maxlength="400" placeholder="Pergunte sobre prioridades, histórico semanal ou peça um rascunho de abordagem..." autocomplete="off" />
+                  <input type="text" id="liveChatInput" maxlength="400" placeholder="Pergunte sobre prioridades, cruze um arquivo anexado ou peça um rascunho de abordagem..." autocomplete="off" />
                   <button type="submit" id="liveChatSendBtn" class="btn primary">Enviar</button>
                   <button type="button" id="liveChatClearBtn" class="btn">Limpar</button>
                 </div>
                 <div class="chat-meta-row">
-                  <span>Modo somente leitura. Nenhuma mensagem é enviada automaticamente ao cliente.</span>
+                  <span>Modo somente leitura · Especialistas coordenados · Escudo LGPD ativo.</span>
                   <span id="liveCharCount">0/400</span>
                 </div>
               </form>
@@ -397,8 +517,8 @@
               <p>Consultas a contas de outros gerentes ou nomes inexistentes retornam exatamente a mesma recusa padronizada.</p>
             </div>
             <div class="policy-item">
-              <strong>Somente leitura e revisão humana</strong>
-              <p>Dados pessoais sensíveis são filtrados antes da IA e todo rascunho de abordagem exige aprovação manual.</p>
+              <strong>Escudo LGPD e revisão humana</strong>
+              <p>E-mails, documentos, telefones e segredos em anexos e notas são mascarados antes da IA, e todo rascunho exige aprovação manual.</p>
             </div>
           </div>
 
@@ -434,8 +554,8 @@
               </div>
               <ul class="clean-list">
                 <li><strong>Motor determinístico Python v2:</strong> cálculo de score, vetor de churn, receita mensal em risco, atrito mobile e retenção financeira.</li>
-                <li><strong>Chat Serverless com Tool Calling:</strong> consultas em tempo real no servidor com proteção de chave de API, isolamento de carteira e rate limit duplo.</li>
-                <li><strong>Protocolo MCP e qualidade:</strong> servidor somente leitura, transporte Streamable HTTP com validação de origem e 50 testes automatizados no CI.</li>
+                <li><strong>Chat Serverless + Especialistas + Escudo LGPD:</strong> roteamento entre #radar, #payments e #outreach, widgets MCP Apps na conversa, mascaramento de PII e rate limit duplo.</li>
+                <li><strong>Protocolo MCP e qualidade:</strong> servidor somente leitura, transporte Streamable HTTP com validação de origem e 60 testes automatizados no CI.</li>
               </ul>
             </div>
 
@@ -447,7 +567,7 @@
               <ul class="clean-list">
                 <li><strong>Base sintética controlada:</strong> 9 produtores distribuídos em 2 carteiras com data fixa de referência para reprodutibilidade.</li>
                 <li><strong>Simulador no navegador:</strong> espelho determinístico em JavaScript validado em 17/17 cenários contra o Python.</li>
-                <li><strong>Autenticação de protótipo:</strong> troca de carteira liberada para demonstração; ambiente de produção exige OAuth 2.1 e JWT corporativo.</li>
+                <li><strong>Autenticação e memória de protótipo:</strong> troca de carteira liberada para demo e notas em armazenamento local; produção exige OAuth 2.1, JWT e banco persistente.</li>
               </ul>
             </div>
           </div>
@@ -532,6 +652,7 @@
   </div>
 
   <div id="tipPopover" class="tip-popover" role="tooltip"></div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <script src="./js/scoring.js"></script>
   <script src="./js/markdown.js"></script>

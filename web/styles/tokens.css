@@ -1,4 +1,10 @@
+/* ==========================================================================
+   YouShop Radar — Design System Tokens
+   Compartilhado entre Landing Page (landing.css) e Dashboard SaaS (demo.css)
+   ========================================================================== */
+
 :root {
+  /* Marca */
   --navy: #0B2545;
   --navy-deep: #071930;
   --navy-card: #112D52;
@@ -6,28 +12,82 @@
   --lime-hover: #8EE62B;
   --lime-dark: #3F7A07;
   --lime-soft: #F0FDE4;
-  --bg: #F6F8FB;
+
+  /* Superfícies e Neutros */
+  --bg: #F4F6FA;
   --surface: #FFFFFF;
-  --border: #DCE4F0;
-  --text: #162238;
-  --muted: #5A6B84;
+  --surface-subtle: #F8FAFC;
+  --border: #E2E8F0;
+  --border-strong: #CBD5E1;
+  --text: #0F172A;
+  --muted: #64748B;
+
+  /* Semântica de Status e Risco */
   --red: #B91C1C;
   --red-soft: #FEF2F2;
+  --red-border: #FECACA;
+
   --amber: #B45309;
   --amber-soft: #FFFBEB;
+  --amber-border: #FDE68A;
+
   --orange: #C2410C;
   --orange-soft: #FFF7ED;
+  --orange-border: #FED7AA;
+
   --blue: #1D4ED8;
   --blue-soft: #EFF6FF;
+  --blue-border: #BFDBFE;
+
   --green: #15803D;
   --green-soft: #F0FDF4;
+  --green-border: #BBF7D0;
+
+  --indigo: #3730A3;
+  --indigo-soft: #EEF2FF;
+  --indigo-border: #C7D2FE;
+
+  --purple: #6B21A8;
+  --purple-soft: #F3E8FF;
+  --purple-border: #E9D5FF;
+
+  --pink: #9D174D;
+  --pink-soft: #FDF2F8;
+  --pink-border: #FBCFE8;
+
+  /* Tipografia */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Raios de borda */
+  --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-lg: 14px;
-  --shadow-sm: 0 2px 10px rgba(11, 37, 69, 0.06);
-  --shadow-md: 0 4px 18px rgba(11, 37, 69, 0.06);
+  --radius-lg: 16px;
+  --radius-full: 999px;
+
+  /* Elevação / Sombras */
+  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm: 0 2px 8px rgba(15, 23, 42, 0.05);
+  --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+  --shadow-lg: 0 16px 40px rgba(7, 25, 48, 0.22);
+
+  /* Dimensões do App Shell SaaS */
+  --sidebar-w: 252px;
+  --topbar-h: 62px;
+
+  /* Transições e Camadas */
+  --transition-fast: 0.14s ease;
+  --transition-base: 0.22s ease;
+  --z-topbar: 25;
+  --z-backdrop: 35;
+  --z-sidebar: 40;
+  --z-menu: 50;
+  --z-popover: 70;
 }
 
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
 
@@ -37,8 +97,32 @@ html {
 
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans);
   background: var(--bg);
   color: var(--text);
-  line-height: 1.55;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+}
+
+code,
+pre {
+  font-family: var(--font-mono);
+}
+
+:focus-visible {
+  outline: 2px solid var(--navy);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: rgba(126, 217, 25, 0.28);
+  color: var(--navy-deep);
 }

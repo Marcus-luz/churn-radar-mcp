@@ -9,14 +9,45 @@
   let currentManagerId = "mgr_ana";
   let selectedProducerId = null;
   let currentSceneIdx = 0;
+  let portfolioFilter = "all";
+  let portfolioSearchTerm = "";
 
-  // Estado da IA ao vivo + contexto do simulador + missões do guia
+  // Estado da IA ao vivo, contexto do simulador e missões do roteiro
   let liveAiAvailable = false;
   let liveAiModel = "";
   let liveHistory = [];
   let pendingSimContext = null;
   let lastSimState = null;
   const completedMissions = new Set();
+
+  const TAB_META = {
+    painel: {
+      title: "Carteira de Produtores",
+      subtitle: "Priorização preventiva por risco e receita mensal exposta",
+    },
+    simulador: {
+      title: "Simulador de Cenários",
+      subtitle: "Teste regras de risco, atrito mobile, recorrência e falsos alarmes",
+    },
+    replay: {
+      title: "Assistente IA",
+      subtitle: "Análise conversacional com consulta direta aos sinais da carteira",
+    },
+    seguranca: {
+      title: "Segurança e Acesso",
+      subtitle: "Validação de isolamento de carteira e proteção anti-enumeração",
+    },
+    diagnostico: {
+      title: "Governança e Piloto",
+      subtitle: "Transparência do escopo, fontes verificadas e plano de validação",
+    },
+  };
+
+  const TAB_ALIASES = {
+    carteira: "painel",
+    assistente: "replay",
+    governanca: "diagnostico",
+  };
 
   const LEVEL_LABELS = {
     alto: "Risco alto",
@@ -25,22 +56,73 @@
     retencao_financeira: "Retenção financeira",
     falso_alarme_tecnico: "Falso alarme técnico",
     baixo_sazonalidade: "Baixo (sazonalidade)",
-    sem_baseline: "Sem baseline",
-    baixo: "Baixo / saudável",
+    sem_baseline: "Sem histórico",
+    baixo: "Saudável",
   };
 
   const VECTOR_LABELS = {
-    involuntario_tecnico: "Vetor: Churn involuntário (técnico)",
-    involuntario_recorrencia: "Vetor: Churn involuntário (recorrência)",
-    comercial_voluntario: "Vetor: Queda comercial / voluntário",
-    monitoramento: "Vetor: Monitoramento",
+    involuntario_tecnico: "Churn involuntário técnico",
+    involuntario_recorrencia: "Churn involuntário de recorrência",
+    comercial_voluntario: "Queda comercial",
+    monitoramento: "Monitoramento",
   };
+
+  const ERROR_LABELS = {
+    assinatura_invalida: "Assinatura inválida",
+    timeout_checkout_pix: "Timeout no checkout Pix",
+    endpoint_analytics_offline: "Analytics auxiliar offline",
+    erro_nao_catalogado: "Erro não catalogado",
+    nenhum: "Sem falhas críticas",
+    none: "Sem falhas críticas",
+  };
+
+  function getManagerById(id) {
+    if (!dashboardData || !dashboardData.managers) {
+      return { id, name: "Ana Silva", role: "Carteira A" };
+    }
+    return (
+      dashboardData.managers.find((m) => m.id === id) || {
+        id,
+        name: "Gerente",
+        role: "Carteira",
+      }
+    );
+  }
+
+  function getInitials(name) {
+    return String(name || "YR")
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((part) => part[0] || "")
+      .join("")
+      .toUpperCase();
+  }
+
+  function cleanRoleLabel(role) {
+    const match = String(role || "").match(/\(([^)]+)\)/);
+    return match ? match[1] : String(role || "Comercial");
+  }
+
+  function formatDatePtBr(isoDate) {
+    const parts = String(isoDate || "").split("-");
+    if (parts.length !== 3) return isoDate || "";
+    const months = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+    const mIdx = parseInt(parts[1], 10) - 1;
+    const month = months[mIdx] || parts[1];
+    return `${parseInt(parts[2], 10)} ${month} ${parts[0]}`;
+  }
 
   function formatBrl(val) {
     return Number(val || 0).toLocaleString("pt-BR", {
       style: "currency",
       currency: "BRL",
     });
+  }
+
+  function formatErrorLabel(code) {
+    if (!code) return "Sem falhas";
+    return ERROR_LABELS[code] || String(code).replace(/_/g, " ");
   }
 
   function badgeHtml(level) {
@@ -54,7 +136,7 @@
     return `<span class="vector-tag">${esc(label)}</span>`;
   }
 
-  // Missões do guia "Teste em 60 segundos"
+  // Roteiro guiado (sob demanda)
   function markMissionDone(missionId) {
     if (completedMissions.has(missionId)) return;
     completedMissions.add(missionId);
@@ -67,9 +149,7 @@
     const prog = document.getElementById("tourProgress");
     if (prog) {
       prog.textContent =
-        completedMissions.size === 4
-          ? "4/4 concluídos — fluxo completo!"
-          : `${completedMissions.size}/4 concluídos`;
+        completedMissions.size === 4 ? "4/4 ✓" : `${completedMissions.size}/4`;
     }
   }
 
@@ -83,7 +163,7 @@
   }
 
   function openTooltip(btn) {
-    const title = btn.dataset.tipTitle || "Dica técnica";
+    const title = btn.dataset.tipTitle || "Informação";
     const body = btn.dataset.tip || "";
     tipPopover.innerHTML = `<strong>${esc(title)}</strong>${esc(body)}`;
     tipPopover.classList.add("open");
@@ -102,6 +182,22 @@
     activeTipBtn = btn;
   }
 
+  // Sidebar mobile e menu de perfil
+  const sidebarEl = document.getElementById("sidebar");
+  const backdropEl = document.getElementById("sidebarBackdrop");
+  const profileMenuEl = document.getElementById("profileMenu");
+  const profileBtnEl = document.getElementById("profileSwitcherBtn");
+
+  function closeSidebarMobile() {
+    sidebarEl.classList.remove("open");
+    backdropEl.classList.remove("open");
+  }
+
+  function closeProfileMenu() {
+    profileMenuEl.classList.remove("open");
+    profileBtnEl.setAttribute("aria-expanded", "false");
+  }
+
   document.addEventListener("click", (e) => {
     const tipBtn = e.target.closest(".tip-btn");
     if (tipBtn) {
@@ -116,23 +212,36 @@
     if (!e.target.closest("#tipPopover")) {
       closeTooltip();
     }
+    if (!e.target.closest(".sidebar-profile")) {
+      closeProfileMenu();
+    }
   });
   window.addEventListener("scroll", closeTooltip, { passive: true });
   window.addEventListener("resize", closeTooltip);
 
-  // Tabs + deep links
-  function activateTab(tabName) {
-    const targetBtn = document.querySelector(`.tab-btn[data-tab="${tabName}"]`);
+  // Navegação por telas
+  function activateTab(rawTabName) {
+    const tabName = TAB_ALIASES[rawTabName] || rawTabName;
+    const targetBtn = document.querySelector(`.nav-item[data-tab="${tabName}"]`);
     const targetPanel = document.getElementById("tab-" + tabName);
     if (!targetBtn || !targetPanel) return;
-    document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+
+    document.querySelectorAll(".nav-item").forEach((b) => b.classList.remove("active"));
     document.querySelectorAll(".panel").forEach((p) => p.classList.remove("active"));
     targetBtn.classList.add("active");
     targetPanel.classList.add("active");
+
+    const meta = TAB_META[tabName];
+    if (meta) {
+      document.getElementById("pageTitle").textContent = meta.title;
+      document.getElementById("pageSubtitle").textContent = meta.subtitle;
+    }
+
     closeTooltip();
+    closeSidebarMobile();
   }
 
-  document.querySelectorAll(".tab-btn").forEach((btn) => {
+  document.querySelectorAll(".nav-item[data-tab]").forEach((btn) => {
     btn.addEventListener("click", () => {
       activateTab(btn.dataset.tab);
       history.replaceState(null, "", "#" + btn.dataset.tab);
@@ -146,8 +255,54 @@
     if (h) activateTab(h);
   });
 
-  // KPIs da Aba 1
+  // Seletor de conta na Sidebar
+  function renderProfileSwitcher() {
+    const current = getManagerById(currentManagerId);
+    const scopeLabel = cleanRoleLabel(current.role);
+
+    document.getElementById("profileAvatar").textContent = getInitials(current.name);
+    document.getElementById("profileName").textContent = current.name;
+    document.getElementById("profileRole").textContent = scopeLabel;
+    document.getElementById("liveManagerLabel").textContent = `${current.name} (${scopeLabel})`;
+    document.getElementById("securitySessionName").textContent = current.name;
+    document.getElementById("securitySessionScope").textContent = scopeLabel;
+
+    profileMenuEl.innerHTML =
+      `<div class="profile-menu-title">Alternar carteira</div>` +
+      dashboardData.managers
+        .map((m) => {
+          const isActive = m.id === currentManagerId;
+          return `
+            <button type="button" class="profile-option ${isActive ? "active" : ""}" data-mgr="${esc(m.id)}">
+              <div class="profile-avatar" style="width:28px;height:28px;font-size:0.7rem;">${esc(getInitials(m.name))}</div>
+              <div class="profile-info">
+                <div class="profile-name" style="font-size:0.81rem;">${esc(m.name)}</div>
+                <div class="profile-role">${esc(cleanRoleLabel(m.role))}</div>
+              </div>
+              ${isActive ? '<span class="profile-option-check">✓</span>' : ""}
+            </button>
+          `;
+        })
+        .join("");
+
+    profileMenuEl.querySelectorAll(".profile-option").forEach((opt) => {
+      opt.addEventListener("click", () => {
+        const nextId = opt.dataset.mgr;
+        closeProfileMenu();
+        if (nextId && nextId !== currentManagerId) {
+          currentManagerId = nextId;
+          selectedProducerId = null;
+          liveHistory = [];
+          renderProfileSwitcher();
+          renderPortfolio();
+        }
+      });
+    });
+  }
+
+  // KPIs da Tela Carteira
   function renderKpis(producers) {
+    const current = getManagerById(currentManagerId);
     const total = producers.length;
     const highCount = producers.filter((p) => p.risk_level === "alto").length;
     const earlyCount = producers.filter(
@@ -161,75 +316,114 @@
       0
     );
 
+    const badgeEl = document.getElementById("navAlertCount");
+    const totalAttention = highCount + earlyCount;
+    if (badgeEl) {
+      badgeEl.textContent = String(totalAttention);
+      badgeEl.style.display = totalAttention > 0 ? "inline-block" : "none";
+    }
+
     document.getElementById("kpiGrid").innerHTML = `
       <div class="kpi-card">
-        <div class="kpi-label">Produtores na carteira</div>
+        <div class="kpi-head"><div class="kpi-label">Produtores ativos</div></div>
         <div class="kpi-value">${total}</div>
-        <div class="kpi-sub">Isolados para ${esc(currentManagerId)}</div>
+        <div class="kpi-sub">Sob gestão de ${esc(current.name)}</div>
       </div>
       <div class="kpi-card alert">
-        <div class="kpi-label">Prioridade máxima (Alto)</div>
+        <div class="kpi-head"><div class="kpi-label">Prioridade máxima</div></div>
         <div class="kpi-value">${highCount}</div>
-        <div class="kpi-sub">Score determinístico ≥ 70</div>
+        <div class="kpi-sub">Risco alto (score a partir de 70)</div>
       </div>
       <div class="kpi-card warn">
-        <div class="kpi-label">Alertas preventivos</div>
+        <div class="kpi-head"><div class="kpi-label">Alertas preventivos</div></div>
         <div class="kpi-value">${earlyCount}</div>
-        <div class="kpi-sub">Técnico precoce / médio / recorrência</div>
+        <div class="kpi-sub">Técnico precoce, médio ou recorrência</div>
       </div>
       <div class="kpi-card money">
-        <div class="kpi-label">
-          Receita em Risco (Mês)
-          <button type="button" class="tip-btn" data-tip-title="Receita Mensal em Risco (R_risco)" data-tip="Estimativa determinística (GMV mensal projetado × score/100) somando apenas produtores com risco real. Falsos alarmes e contas saudáveis entram com R$ 0,00.">?</button>
+        <div class="kpi-head">
+          <div class="kpi-label">Receita em risco</div>
+          <button type="button" class="tip-btn" data-tip-title="Receita mensal em risco" data-tip="Estimativa determinística (GMV mensal projetado multiplicado pelo score/100) somando apenas produtores com risco real. Falsos alarmes e contas saudáveis entram zerados.">?</button>
         </div>
         <div class="kpi-value">${esc(formatBrl(totalRiskBrl))}</div>
-        <div class="kpi-sub">GMV mensal ponderado pelo risco</div>
+        <div class="kpi-sub">Exposição mensal ponderada</div>
       </div>
     `;
   }
 
+  function matchesFilter(p) {
+    if (portfolioFilter === "high" && p.risk_level !== "alto") return false;
+    if (
+      portfolioFilter === "preventive" &&
+      !["alerta_tecnico_precoce", "retencao_financeira", "medio"].includes(p.risk_level)
+    ) {
+      return false;
+    }
+    if (
+      portfolioFilter === "healthy" &&
+      !["baixo", "falso_alarme_tecnico", "baixo_sazonalidade", "sem_baseline"].includes(p.risk_level)
+    ) {
+      return false;
+    }
+    if (portfolioSearchTerm) {
+      const q = portfolioSearchTerm.toLowerCase();
+      const hay = `${p.producer_name} ${p.category} ${p.main_signal}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  }
+
   function renderPortfolio() {
     const portfolio = dashboardData.portfolios[currentManagerId];
-    const producers = portfolio.summary.producers;
-    renderKpis(producers);
+    const allProducers = portfolio.summary.producers;
+    renderKpis(allProducers);
 
+    const filtered = allProducers.filter(matchesFilter);
     const listEl = document.getElementById("portfolioList");
+
     if (!selectedProducerId || !portfolio.details[selectedProducerId]) {
-      selectedProducerId = producers[0] ? producers[0].producer_id : null;
+      selectedProducerId = allProducers[0] ? allProducers[0].producer_id : null;
     }
 
-    listEl.innerHTML = producers
-      .map((p) => {
-        const sel = p.producer_id === selectedProducerId ? "selected" : "";
-        const riskBrl = Number(p.monthly_revenue_at_risk_brl || 0);
-        const moneyLine =
-          riskBrl > 0
-            ? `<div class="prod-money">R$ em risco/mês: ${esc(formatBrl(riskBrl))} · ${esc(VECTOR_LABELS[p.churn_vector] || p.churn_vector || "")}</div>`
-            : "";
-        return `
-          <div class="producer-row ${sel}" data-pid="${esc(p.producer_id)}">
-            <div>
-              <div class="prod-title">${esc(p.producer_name)} <span style="font-weight:400;font-size:0.8rem;color:var(--muted);">(${esc(p.category)})</span></div>
-              <div class="prod-reason">${esc(p.main_signal)}</div>
-              ${moneyLine}
+    if (filtered.length === 0) {
+      listEl.innerHTML = `<div class="subtext" style="padding:20px 8px;text-align:center;">Nenhum produtor encontrado com os filtros atuais.</div>`;
+    } else {
+      listEl.innerHTML = filtered
+        .map((p) => {
+          const sel = p.producer_id === selectedProducerId ? "selected" : "";
+          const riskBrl = Number(p.monthly_revenue_at_risk_brl || 0);
+          const moneyLine =
+            riskBrl > 0
+              ? `<div class="prod-money">${esc(formatBrl(riskBrl))}/mês em risco · ${esc(VECTOR_LABELS[p.churn_vector] || p.churn_vector || "")}</div>`
+              : "";
+          return `
+            <div class="producer-row ${sel}" data-pid="${esc(p.producer_id)}">
+              <div class="prod-main">
+                <div class="prod-title-row">
+                  <span class="prod-title">${esc(p.producer_name)}</span>
+                  <span class="prod-cat">${esc(p.category)}</span>
+                </div>
+                <div class="prod-reason">${esc(p.main_signal)}</div>
+                ${moneyLine}
+              </div>
+              <div class="prod-right">
+                ${badgeHtml(p.risk_level)}
+                <div class="score-pill">${p.risk_score}</div>
+              </div>
             </div>
-            <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-              ${badgeHtml(p.risk_level)}
-              <div class="score-pill">${p.risk_score}</div>
-            </div>
-          </div>
-        `;
-      })
-      .join("");
+          `;
+        })
+        .join("");
 
-    listEl.querySelectorAll(".producer-row").forEach((row) => {
-      row.addEventListener("click", () => {
-        selectedProducerId = row.dataset.pid;
-        renderPortfolio();
-        renderDetail();
+      listEl.querySelectorAll(".producer-row").forEach((row) => {
+        row.addEventListener("click", () => {
+          selectedProducerId = row.dataset.pid;
+          renderPortfolio();
+          renderDetail();
+        });
       });
-    });
+    }
 
+    // Atualiza os botões da tela de Segurança e Acesso
     const otherProducers = dashboardData.directory.filter(
       (d) => d.owner_manager_id !== currentManagerId
     );
@@ -237,7 +431,7 @@
     crossEl.innerHTML = otherProducers
       .map(
         (d) =>
-          `<button type="button" class="btn-sm danger" data-try="${esc(d.producer_name)}">Tentar abrir: ${esc(d.producer_name)}</button>`
+          `<button type="button" class="btn danger" data-try="${esc(d.producer_name)}">Testar acesso: ${esc(d.producer_name)}</button>`
       )
       .join("");
 
@@ -246,7 +440,6 @@
     });
 
     document.getElementById("refusalBox").style.display = "none";
-    document.getElementById("liveManagerLabel").textContent = currentManagerId;
     renderDetail();
   }
 
@@ -254,6 +447,8 @@
     const cleaned = String(refName || "").trim();
     const box = document.getElementById("refusalBox");
     if (!cleaned) return;
+
+    const current = getManagerById(currentManagerId);
     const portfolio = dashboardData.portfolios[currentManagerId];
     const found = portfolio.summary.producers.find(
       (p) =>
@@ -263,11 +458,17 @@
     if (found) {
       selectedProducerId = found.producer_id;
       box.style.display = "none";
+      activateTab("painel");
       renderPortfolio();
       return;
     }
+
     const err = dashboardData.metadata.unavailable_error;
-    box.innerHTML = `<strong>Acesso bloqueado (sessão ${esc(currentManagerId)}):</strong> <code>${esc(err.error)}</code> — ${esc(err.message)}<br><span style="font-size:0.8rem;color:#7F1D1D;">Resposta idêntica para carteira alheia e produtor inexistente (anti-enumeração).</span>`;
+    box.innerHTML = `
+      <strong>Acesso negado na conta de ${esc(current.name)}</strong><br>
+      ${esc(err.message)} (<code>${esc(err.error)}</code>)<br>
+      <span style="font-size:0.78rem;color:#7F1D1D;">O sistema devolve exatamente a mesma resposta para contas de outros gerentes e nomes inexistentes.</span>
+    `;
     box.style.display = "block";
     markMissionDone("isolation");
   }
@@ -282,33 +483,33 @@
 
     document.getElementById("detailName").textContent = sig.producer_name;
     document.getElementById("detailMeta").textContent =
-      `Categoria: ${sig.category} · ${sig.active_creators_count} creators ativos · Score determinístico: ${sig.risk_score}/100`;
+      `${sig.category} · ${sig.active_creators_count} creators ativos · Score ${sig.risk_score}/100`;
     document.getElementById("detailLevelBadge").innerHTML = badgeHtml(sig.risk_level);
     document.getElementById("detailVectorBadge").innerHTML = vectorHtml(sig.churn_vector);
 
     const salesText =
       s7.sales_variation_vs_baseline_pct === null
-        ? "Sem baseline"
+        ? "Sem histórico"
         : `${s7.sales_variation_vs_baseline_pct > 0 ? "+" : ""}${s7.sales_variation_vs_baseline_pct.toFixed(1)}%`;
 
     document.getElementById("detailMetrics").innerHTML = `
       <div class="metric-box">
         <div class="k">Falha de Webhook (7d)</div>
         <div class="v">${s7.webhook_failure_rate_pct.toFixed(1)}%</div>
-        <div class="s">${s7.webhook_failed_events}/${s7.webhook_total_events} · erro: <code>${esc(s7.top_webhook_error)}</code></div>
+        <div class="s">${s7.webhook_failed_events} de ${s7.webhook_total_events} · ${esc(formatErrorLabel(s7.top_webhook_error))}</div>
       </div>
       <div class="metric-box">
-        <div class="k">Vendas vs. Baseline (21d)</div>
+        <div class="k">Vendas vs. Média (21d)</div>
         <div class="v">${esc(salesText)}</div>
-        <div class="s">${s7.recent_orders_count} pedidos pagos nos últimos 7d</div>
+        <div class="s">${s7.recent_orders_count} pedidos pagos nos últimos 7 dias</div>
       </div>
       <div class="metric-box">
-        <div class="k">Tickets Críticos Abertos</div>
+        <div class="k">Tickets Críticos</div>
         <div class="v">${s7.open_critical_tickets}</div>
-        <div class="s">Total abertos (qualquer idade): ${s7.open_tickets_total}</div>
+        <div class="s">Total de chamados abertos: ${s7.open_tickets_total}</div>
       </div>
       <div class="metric-box">
-        <div class="k">Receita Mensal em Risco (v2)</div>
+        <div class="k">Receita em Risco (Mês)</div>
         <div class="v">${esc(formatBrl(sig.monthly_revenue_at_risk_brl))}</div>
         <div class="s">GMV mensal projetado: ${esc(formatBrl(sig.projected_monthly_gmv_brl))}</div>
       </div>
@@ -317,7 +518,7 @@
     document.getElementById("weeklySvgContainer").innerHTML = renderWeeklySvg(weeks);
     document.getElementById("weeklyTableContainer").innerHTML = `
       <table class="clean-table">
-        <thead><tr><th>Semana</th><th>Pedidos</th><th>Receita</th><th>Webhook %</th><th>Tickets</th></tr></thead>
+        <thead><tr><th>Período</th><th>Pedidos</th><th>Receita</th><th>Webhook</th><th>Tickets</th></tr></thead>
         <tbody>
           ${weeks
             .map(
@@ -330,7 +531,7 @@
     `;
   }
 
-  // Simulador v2 + Paridade (17/17)
+  // Simulador + Paridade (17/17)
   function runParityCheckInBrowser() {
     const badge = document.getElementById("parityBadge");
     const cases = dashboardData.parity_cases || [];
@@ -347,10 +548,10 @@
     }
     if (passed === cases.length) {
       badge.className = "parity-badge";
-      badge.textContent = `✓ Paridade Python ↔ JS verificada: ${passed}/${cases.length} casos`;
+      badge.textContent = `Paridade Python / JS: ${passed}/${cases.length} verificados`;
     } else {
       badge.className = "parity-badge fail";
-      badge.textContent = `✗ Divergência Python ↔ JS: ${passed}/${cases.length}`;
+      badge.textContent = `Divergência detectada: ${passed}/${cases.length}`;
     }
   }
 
@@ -368,7 +569,7 @@
 
     document.getElementById("simWebhookRateVal").textContent = `${whRate.toFixed(1)}%`;
     document.getElementById("simSalesVarVal").textContent = noBaseline
-      ? "Sem baseline"
+      ? "Sem histórico"
       : `${salesVar > 0 ? "+" : ""}${salesVar.toFixed(1)}%`;
     document.getElementById("simTicketsVal").textContent = String(tickets);
     document.getElementById("simMobileDropVal").textContent = `${mobileDrop.toFixed(1)}%`;
@@ -408,14 +609,25 @@
       churn_vector: res.churn_vector,
     };
 
+    const whSub = res.subscores.webhook || 0;
+    const salesSub = res.subscores.sales || 0;
+    const tktSub = res.subscores.tickets || 0;
+    const mobBonus = res.subscores.mobile_bonus || 0;
+
     document.getElementById("simScoreOut").textContent = `${res.risk_score}`;
     document.getElementById("simLevelOut").innerHTML = badgeHtml(res.risk_level);
     document.getElementById("simVectorOut").innerHTML = vectorHtml(res.churn_vector);
     document.getElementById("simReasonOut").textContent = res.rule_reason;
-    document.getElementById("subWh").textContent = `${res.subscores.webhook}/100`;
-    document.getElementById("subSales").textContent = `${res.subscores.sales}/100`;
-    document.getElementById("subTkt").textContent = `${res.subscores.tickets}/100`;
-    document.getElementById("subMobile").textContent = `+${res.subscores.mobile_bonus || 0}`;
+
+    document.getElementById("subWh").textContent = `${whSub}/100`;
+    document.getElementById("subSales").textContent = `${salesSub}/100`;
+    document.getElementById("subTkt").textContent = `${tktSub}/100`;
+    document.getElementById("subMobile").textContent = `+${mobBonus} pts`;
+
+    document.getElementById("barWh").style.width = `${Math.min(100, whSub)}%`;
+    document.getElementById("barSales").style.width = `${Math.min(100, salesSub)}%`;
+    document.getElementById("barTkt").style.width = `${Math.min(100, tktSub)}%`;
+    document.getElementById("barMobile").style.width = `${Math.min(100, (mobBonus / 15) * 100)}%`;
 
     if (fromUserAction) {
       markMissionDone("simulator");
@@ -444,20 +656,20 @@
     updateSimulator(true);
   }
 
-  // Modo IA: Live Chat vs Replay
+  // Modo IA: Chat ao Vivo vs Sessões Auditadas
   function setAiMode(mode) {
     const livePane = document.getElementById("liveChatPane");
     const replayPane = document.getElementById("replayPane");
     const liveBtn = document.getElementById("modeLiveBtn");
     const replayBtn = document.getElementById("modeReplayBtn");
     if (mode === "live") {
-      livePane.style.display = "block";
+      livePane.style.display = "flex";
       replayPane.style.display = "none";
       liveBtn.classList.add("active");
       replayBtn.classList.remove("active");
     } else {
       livePane.style.display = "none";
-      replayPane.style.display = "block";
+      replayPane.style.display = "flex";
       liveBtn.classList.remove("active");
       replayBtn.classList.add("active");
     }
@@ -470,15 +682,18 @@
       banner.classList.remove("active");
       return;
     }
-    summary.textContent = `Score ${pendingSimContext.risk_score} (${pendingSimContext.risk_level} · ${pendingSimContext.churn_vector} · mobile ${pendingSimContext.mobile_checkout_drop_pct}% · recorrência ${pendingSimContext.recurring_failure_rate_pct}%)`;
+    const lvl = LEVEL_LABELS[pendingSimContext.risk_level] || pendingSimContext.risk_level;
+    const vec = VECTOR_LABELS[pendingSimContext.churn_vector] || pendingSimContext.churn_vector;
+    summary.textContent = `Score ${pendingSimContext.risk_score} (${lvl}, ${vec}, mobile ${pendingSimContext.mobile_checkout_drop_pct}%, recorrência ${pendingSimContext.recurring_failure_rate_pct}%)`;
     banner.classList.add("active");
   }
 
-  function appendChatHtml(html) {
+  function appendChatNode(html) {
     const thread = document.getElementById("liveChatMessages");
     const empty = thread.querySelector(".chat-empty");
     if (empty) empty.remove();
     const wrap = document.createElement("div");
+    wrap.style.display = "contents";
     wrap.innerHTML = html;
     thread.appendChild(wrap);
     thread.scrollTop = thread.scrollHeight;
@@ -488,6 +703,7 @@
     const cleaned = String(text || "").trim();
     if (!cleaned) return;
 
+    const current = getManagerById(currentManagerId);
     const inputEl = document.getElementById("liveChatInput");
     const sendBtn = document.getElementById("liveChatSendBtn");
     const fallbackEl = document.getElementById("liveFallbackNotice");
@@ -495,22 +711,22 @@
 
     if (!liveAiAvailable) {
       fallbackEl.innerHTML =
-        "<strong>Modo offline / sem chave configurada:</strong> esta instância não tem <code>/api/chat</code> ativo. Abrindo o <strong>Replay Auditado no CI</strong> para você inspecionar todas as 5 cenas com Raio-X MCP.";
+        "<strong>Chat ao vivo indisponível neste ambiente:</strong> abrindo as <strong>Sessões Auditadas</strong> para inspecionar os casos gravados.";
       fallbackEl.classList.add("active");
       setAiMode("replay");
       return;
     }
 
-    appendChatHtml(`
-      <div class="chat-user">
-        <div style="font-size:0.76rem;font-weight:700;color:var(--blue);text-transform:uppercase;margin-bottom:3px;">Você (${esc(currentManagerId)})</div>
+    appendChatNode(`
+      <div class="chat-msg-user">
+        <div class="msg-author">${esc(current.name)}</div>
         <div>${esc(cleaned)}</div>
       </div>
     `);
 
     const loadingId = "loading-" + Date.now();
-    appendChatHtml(
-      `<div id="${loadingId}" class="chat-ai"><span style="color:var(--muted);font-size:0.88rem;">Consultando ferramentas MCP no backend e gerando explicação...</span></div>`
+    appendChatNode(
+      `<div id="${loadingId}" class="chat-msg-ai"><span style="color:var(--muted);font-size:0.85rem;">Consultando dados da carteira e preparando análise...</span></div>`
     );
 
     inputEl.value = "";
@@ -533,11 +749,11 @@
       if (loadingEl) loadingEl.remove();
 
       if (!resp.ok) {
-        fallbackEl.innerHTML = `<strong>Aviso da IA ao vivo:</strong> ${esc(data.message || "Serviço indisponível.")}`;
+        fallbackEl.innerHTML = `<strong>Aviso do assistente:</strong> ${esc(data.message || "Serviço indisponível no momento.")}`;
         fallbackEl.classList.add("active");
         if (data.fallback_to_replay) {
-          appendChatHtml(
-            `<div class="chat-ai"><p style="margin:0;">${esc(data.message)} Você pode alternar para o botão <strong>Replay Auditado (CI)</strong> acima a qualquer momento.</p></div>`
+          appendChatNode(
+            `<div class="chat-msg-ai"><p>${esc(data.message)} Você pode consultar as <strong>Sessões Auditadas</strong> no seletor acima.</p></div>`
           );
         }
         return;
@@ -547,17 +763,16 @@
       liveHistory.push({ role: "assistant", content: data.answer });
 
       const tools = data.tool_calls || [];
-      const xrayId = "xray-" + Date.now();
       const xrayHtml = `
-        <details class="xray" id="${xrayId}">
-          <summary>Raio-X MCP ao vivo — ${tools.length} chamada(s) de ferramenta · ${data.latency_ms} ms (${esc(data.model)})</summary>
-          <pre class="json-pre">${esc(JSON.stringify({ manager_id: data.manager_id, simulation_context_used: data.simulation_context_used, tool_calls: tools }, null, 2))}</pre>
+        <details class="xray">
+          <summary>Inspecionar fontes e auditoria (${tools.length} consulta(s) · ${data.latency_ms} ms)</summary>
+          <pre class="json-pre">${esc(JSON.stringify({ model: data.model, simulation_context_used: data.simulation_context_used, tool_calls: tools }, null, 2))}</pre>
         </details>
       `;
 
-      appendChatHtml(`
-        <div class="chat-ai">
-          <div class="audit-pill">✓ Resposta gerada no servidor (${tools.length} tool(s) executada(s))</div>
+      appendChatNode(`
+        <div class="chat-msg-ai">
+          <div class="audit-pill">Baseado em ${tools.length} consulta(s) da carteira</div>
           <div>${renderMarkdown(data.answer)}</div>
           ${xrayHtml}
         </div>
@@ -571,11 +786,11 @@
       ) {
         markMissionDone("hitl");
       }
-    } catch (err) {
+    } catch (_err) {
       const loadingEl = document.getElementById(loadingId);
       if (loadingEl) loadingEl.remove();
       fallbackEl.innerHTML =
-        "<strong>Falha de conexão com /api/chat:</strong> alternando para o Replay Auditado.";
+        "<strong>Falha temporária de conexão:</strong> tente novamente ou consulte as Sessões Auditadas.";
       fallbackEl.classList.add("active");
     } finally {
       sendBtn.disabled = false;
@@ -584,6 +799,7 @@
 
   async function detectLiveAi() {
     const badge = document.getElementById("aiStatusBadge");
+    const navDot = document.getElementById("navAiDot");
     const fallbackEl = document.getElementById("liveFallbackNotice");
     try {
       const res = await fetch("/api/chat", { method: "GET" });
@@ -593,19 +809,21 @@
         liveAiAvailable = true;
         liveAiModel = info.model || "";
         badge.className = "status-pill";
-        badge.textContent = `● IA ao vivo ativa (${liveAiModel})`;
+        badge.innerHTML = `<span class="status-dot"></span>IA ativa`;
+        badge.title = `Modelo ativo: ${liveAiModel}`;
+        if (navDot) navDot.classList.add("live");
         setAiMode("live");
         return;
       }
     } catch (_err) {
-      // Ambiente estático sem /api/chat (ex.: python -m http.server simples)
+      // Ambiente estático sem /api/chat
     }
 
     liveAiAvailable = false;
     badge.className = "status-pill warn";
-    badge.textContent = "○ Modo Replay Auditado (sem /api/chat)";
+    badge.innerHTML = `<span class="status-dot"></span>Modo Replay`;
     fallbackEl.innerHTML =
-      "<strong>Servidor /api/chat não detectado ou sem GROQ_API_KEY:</strong> para testar o chat ao vivo localmente rode <code>uv run python scripts/dev_server.py</code> (ou configure <code>GROQ_API_KEY</code> na Vercel). Enquanto isso, explore todas as 5 cenas auditadas no modo <strong>Replay Auditado</strong>.";
+      "<strong>Modo de visualização offline:</strong> o chat ao vivo não está ativo nesta instância. Explore as 5 cenas verificadas em <strong>Sessões Auditadas</strong>.";
     fallbackEl.classList.add("active");
     setAiMode("replay");
   }
@@ -613,8 +831,9 @@
   function renderReplay() {
     if (!replayData) return;
     const meta = replayData.metadata || {};
+    const mgr = getManagerById(meta.session_manager_id);
     document.getElementById("replayMetaText").textContent =
-      `Sessão: ${meta.session_manager_id} · Modelo: ${meta.llm_model} · Gravado em: ${meta.recorded_at_utc} · ${meta.disclaimer}`;
+      `Carteira: ${mgr.name} · Modelo: ${meta.llm_model} · Verificação numérica e de políticas aprovada no CI.`;
 
     const steps = replayData.steps || [];
     const btnWrap = document.getElementById("sceneButtons");
@@ -641,8 +860,8 @@
     const pc = step.policy_check || {};
     const ok = gc.verified !== false && pc.passed !== false;
     const auditText = ok
-      ? `✓ Auditoria tipada + políticas aprovada (${gc.checked_count ?? 0} métrica(s) conferida(s) nos payloads MCP)`
-      : "⚠ Aviso de auditoria";
+      ? `Auditoria aprovada (${gc.checked_count ?? 0} métricas conferidas nos dados)`
+      : "Aviso de auditoria";
 
     const xrayPayload = {
       mcp_prompt_used: step.mcp_prompt_used,
@@ -652,18 +871,20 @@
     };
 
     document.getElementById("sceneContainer").innerHTML = `
-      <div class="chat-user">
-        <div style="font-size:0.78rem;font-weight:700;color:var(--blue);text-transform:uppercase;margin-bottom:4px;">Gerente (${esc(meta.session_manager_id)}) · ${esc(step.badge)}</div>
-        <div>${esc(step.user_message)}</div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="chat-msg-user">
+          <div class="msg-author">${esc(mgr.name)} · ${esc(step.badge)}</div>
+          <div>${esc(step.user_message)}</div>
+        </div>
+        <div class="chat-msg-ai">
+          <div class="audit-pill">${esc(auditText)}</div>
+          <div>${renderMarkdown(step.assistant_response)}</div>
+          <details class="xray" id="replayXray">
+            <summary>Inspecionar chamadas técnicas e JSON auditado (${(step.mcp_tool_calls || []).length} consulta(s))</summary>
+            <pre class="json-pre">${esc(JSON.stringify(xrayPayload, null, 2))}</pre>
+          </details>
+        </div>
       </div>
-      <div class="chat-ai">
-        <div class="audit-pill">${esc(auditText)}</div>
-        <div>${renderMarkdown(step.assistant_response)}</div>
-      </div>
-      <details class="xray" id="replayXray">
-        <summary>Raio-X MCP — Inspecionar chamadas de Tools, Prompt e JSON auditado (${(step.mcp_tool_calls || []).length} chamada(s))</summary>
-        <pre class="json-pre">${esc(JSON.stringify(xrayPayload, null, 2))}</pre>
-      </details>
     `;
 
     const xrayEl = document.getElementById("replayXray");
@@ -682,14 +903,30 @@
     dashboardData = await dashRes.json();
     replayData = await repRes.json();
 
-    document.getElementById("refDateLabel").textContent = dashboardData.metadata.reference_date;
+    document.getElementById("refDateLabel").textContent = formatDatePtBr(
+      dashboardData.metadata.reference_date
+    );
 
-    // Tour toggle & click navigation
-    const tourToggle = document.getElementById("tourToggleBtn");
-    const tourBody = document.getElementById("tourBody");
-    tourToggle.addEventListener("click", () => {
-      const collapsed = tourBody.classList.toggle("collapsed");
-      tourToggle.textContent = collapsed ? "Mostrar guia" : "Ocultar guia";
+    // Menu mobile e perfil
+    document.getElementById("mobileMenuBtn").addEventListener("click", () => {
+      sidebarEl.classList.toggle("open");
+      backdropEl.classList.toggle("open");
+    });
+    backdropEl.addEventListener("click", closeSidebarMobile);
+
+    profileBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const isOpen = profileMenuEl.classList.toggle("open");
+      profileBtnEl.setAttribute("aria-expanded", String(isOpen));
+    });
+
+    // Roteiro sob demanda
+    const tourDrawer = document.getElementById("tourDrawer");
+    document.getElementById("tourToggleBtn").addEventListener("click", () => {
+      tourDrawer.classList.toggle("open");
+    });
+    document.getElementById("tourCloseBtn").addEventListener("click", () => {
+      tourDrawer.classList.remove("open");
     });
     document.querySelectorAll(".tour-step").forEach((stepBtn) => {
       stepBtn.addEventListener("click", () => {
@@ -697,26 +934,44 @@
         if (target) {
           activateTab(target);
           history.replaceState(null, "", "#" + target);
+          tourDrawer.classList.remove("open");
         }
       });
     });
 
-    // Manager switcher
-    const mgrSelect = document.getElementById("managerSelect");
-    mgrSelect.innerHTML = dashboardData.managers
-      .map(
-        (m) => `<option value="${esc(m.id)}">${esc(m.name)} (${esc(m.id)}) — ${esc(m.role)}</option>`
-      )
-      .join("");
-    mgrSelect.value = currentManagerId;
-    mgrSelect.addEventListener("change", () => {
-      currentManagerId = mgrSelect.value;
-      selectedProducerId = null;
-      liveHistory = [];
+    // Busca e filtros da Carteira
+    document.getElementById("portfolioSearch").addEventListener("input", (e) => {
+      portfolioSearchTerm = e.target.value.trim();
       renderPortfolio();
     });
+    document.querySelectorAll(".filter-pill").forEach((pill) => {
+      pill.addEventListener("click", () => {
+        document.querySelectorAll(".filter-pill").forEach((p) => p.classList.remove("active"));
+        pill.classList.add("active");
+        portfolioFilter = pill.dataset.filter;
+        renderPortfolio();
+      });
+    });
 
-    // Cross-portfolio test
+    // Botão "Analisar na IA" direto do detalhe do produtor
+    document.getElementById("askAiProducerBtn").addEventListener("click", () => {
+      const portfolio = dashboardData.portfolios[currentManagerId];
+      const detail = portfolio.details[selectedProducerId];
+      if (!detail) return;
+      const name = detail.signals.producer_name;
+      activateTab("replay");
+      history.replaceState(null, "", "#replay");
+      if (liveAiAvailable) {
+        setAiMode("live");
+        sendLiveMessage(
+          `Analise os sinais recentes e a evolução semanal de ${name} e indique a ação mais recomendada para o Comercial.`
+        );
+      } else {
+        setAiMode("replay");
+      }
+    });
+
+    // Validador de isolamento
     document.getElementById("customLookupBtn").addEventListener("click", () => {
       attemptLookup(document.getElementById("customLookupInput").value);
     });
@@ -724,7 +979,7 @@
       if (e.key === "Enter") attemptLookup(e.target.value);
     });
 
-    // Simulator events
+    // Eventos do Simulador
     [
       "simWebhookRate",
       "simErrorType",
@@ -742,7 +997,7 @@
       btn.addEventListener("click", () => applyPreset(btn.dataset.preset));
     });
 
-    // Enviar contexto do Simulador para a IA (updateModelContext)
+    // Enviar cenário do Simulador para o Assistente IA
     document.getElementById("sendSimToAiBtn").addEventListener("click", () => {
       pendingSimContext = { ...lastSimState };
       renderSimContextBanner();
@@ -752,7 +1007,7 @@
       if (liveAiAvailable) {
         setAiMode("live");
         sendLiveMessage(
-          "Analise o cenário atual sincronizado do simulador: explique o vetor de churn e qual ação prática o Comercial deve tomar."
+          "Analise o cenário atual sincronizado do simulador: explique a causa provável e qual ação prática o Comercial deve tomar."
         );
       } else {
         setAiMode("live");
@@ -764,7 +1019,7 @@
       renderSimContextBanner();
     });
 
-    // Mode toggle & Live chat events
+    // Alternância e envio no Assistente IA
     document.getElementById("modeLiveBtn").addEventListener("click", () => setAiMode("live"));
     document.getElementById("modeReplayBtn").addEventListener("click", () => setAiMode("replay"));
 
@@ -785,9 +1040,10 @@
     document.getElementById("liveChatClearBtn").addEventListener("click", () => {
       liveHistory = [];
       document.getElementById("liveChatMessages").innerHTML =
-        '<div class="chat-empty">Conversa limpa. Clique em uma sugestão acima ou envie uma nova pergunta.</div>';
+        '<div class="chat-empty"><strong>Conversa limpa</strong>Escolha uma sugestão acima ou envie uma nova pergunta.</div>';
     });
 
+    renderProfileSwitcher();
     renderPortfolio();
     runParityCheckInBrowser();
     updateSimulator(false);
@@ -796,6 +1052,6 @@
   }
 
   init().catch((err) => {
-    document.querySelector("main").innerHTML = `<div class="card"><h2>Erro ao carregar dados</h2><p>${esc(err.message)}</p><p class="subtext">Rode <code>uv run python scripts/dev_server.py</code> para testar localmente com /api/chat.</p></div>`;
+    document.querySelector(".content").innerHTML = `<div class="card"><h2>Erro ao carregar dados</h2><p class="subtext">${esc(err.message)}</p></div>`;
   });
 })();

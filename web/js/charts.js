@@ -28,7 +28,7 @@
     const innerH = h - padT - padB;
 
     const maxOrders = Math.max(10, ...weeks.map((x) => Number(x.orders_count || 0))) * 1.22;
-    const maxPct = Math.max(40, ...weeks.map((x) => Number(x.webhook_failure_rate_pct || 0)) * 1.15);
+    const maxPct = Math.max(40, ...weeks.map((x) => Number(x.webhook_failure_rate_pct || 0) * 1.15));
     const slot = innerW / weeks.length;
     const barW = Math.min(54, slot * 0.44);
 

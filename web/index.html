@@ -3,11 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>YouShop Radar MCP — Retenção Preventiva de Produtores</title>
-  <meta name="description" content="Servidor MCP somente leitura para detecção preventiva de risco de produtores: código determinístico para medir, IA para explicar." />
+  <title>YouShop Radar | Retenção Preventiva de Produtores</title>
+  <meta name="description" content="Plataforma somente leitura de retenção preventiva para times comerciais: cálculo determinístico para medir risco e IA para explicar prioridades." />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="YouShop Radar MCP — Retenção Preventiva de Produtores" />
-  <meta property="og:description" content="Código determinístico para medir, IA via MCP para explicar. Teste no navegador sem instalação e sem chave de API." />
+  <meta property="og:title" content="YouShop Radar | Retenção Preventiva de Produtores" />
+  <meta property="og:description" content="Código determinístico para medir, IA para explicar. Explore o painel interativo direto no navegador sem instalação." />
   <meta name="twitter:card" content="summary_large_image" />
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="stylesheet" href="./styles/tokens.css" />
@@ -16,14 +16,20 @@
 <body>
   <header class="topbar">
     <div class="container topbar-inner">
-      <a class="logo" href="#">YouShop <span>Radar</span> MCP</a>
+      <a class="logo" href="#">
+        <span class="logo-mark">YR</span>
+        <span>YouShop <em>Radar</em></span>
+      </a>
       <nav class="nav-links" aria-label="Seções da página">
         <a href="#problema">O Problema</a>
-        <a href="#arquitetura">Arquitetura</a>
-        <a href="#seguranca">Limites & Segurança</a>
-        <a href="#explorar">O que testar</a>
+        <a href="#arquitetura">Como Funciona</a>
+        <a href="#seguranca">Segurança</a>
+        <a href="#explorar">Módulos</a>
       </nav>
-      <a class="btn btn-primary btn-sm" href="./demo.html">Abrir Demonstração →</a>
+      <div class="topbar-actions">
+        <a class="btn btn-ghost btn-sm" href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">GitHub</a>
+        <a class="btn btn-primary btn-sm" href="./demo">Abrir Painel</a>
+      </div>
     </div>
   </header>
 
@@ -31,68 +37,93 @@
     <section class="hero">
       <div class="container hero-grid">
         <div>
-          <div class="eyebrow">Retenção Preventiva · Model Context Protocol</div>
+          <div class="eyebrow">Retenção Preventiva · Arquitetura MCP</div>
           <h1>Enxergue o risco <span>antes</span> que o produtor decida sair.</h1>
           <p class="hero-sub">
-            O <strong>YouShop Radar</strong> é um protótipo de servidor MCP somente leitura que conecta sinais espalhados entre Tecnologia, Atendimento e Vendas para dar clareza ao time Comercial — <strong>código determinístico para medir, IA para explicar</strong>.
+            O <strong>YouShop Radar</strong> conecta sinais espalhados entre Tecnologia, Atendimento e Vendas em um painel comercial único. <strong>Código determinístico para medir, IA para explicar</strong> e apoiar abordagens consultivas com revisão humana.
           </p>
           <div class="hero-actions">
-            <a class="btn btn-primary" href="./demo.html">Testar Demo Interativa →</a>
-            <a class="btn btn-outline-light" href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">Ver Código & Testes (GitHub)</a>
+            <a class="btn btn-primary" href="./demo">Abrir Painel Interativo</a>
+            <a class="btn btn-outline-light" href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">Ver Código e 50 Testes</a>
           </div>
           <div class="hero-note">
-            Abre direto no navegador · <strong>Sem instalação</strong> · <strong>Sem chave de API exposta</strong> · Base sintética transparente.
+            Direto no navegador · <strong>Sem instalação</strong> · <strong>Assistente IA ao vivo no servidor</strong> · Base de demonstração transparente.
           </div>
         </div>
 
-        <aside class="preview-shell" aria-label="Prévia da carteira priorizada">
-          <div class="preview-header">
-            <strong>Quem precisa de atenção hoje?</strong>
-            <span>Carteira A · Motor Python</span>
+        <aside class="preview-shell" aria-label="Prévia do painel comercial">
+          <div class="preview-topbar">
+            <div class="preview-dots" aria-hidden="true">
+              <span></span><span></span><span></span>
+            </div>
+            <div class="preview-title">Carteira A · Prioridades do dia</div>
+            <span class="preview-live"><i class="live-dot"></i>IA ativa</span>
           </div>
-          <div class="preview-row">
-            <div>
-              <div class="preview-name">Aurora Cosméticos</div>
-              <div class="preview-meta">Webhook 32,1% · Vendas -40,1% · 2 tickets críticos</div>
+
+          <div class="preview-kpis">
+            <div class="preview-kpi">
+              <span>Em risco alto</span>
+              <strong class="kpi-red">2 contas</strong>
             </div>
-            <div class="preview-right">
-              <span class="pill pill-high">Risco alto</span>
-              <span class="score-chip">93</span>
+            <div class="preview-kpi">
+              <span>Preventivos</span>
+              <strong class="kpi-orange">1 alerta</strong>
             </div>
-          </div>
-          <div class="preview-row">
-            <div>
-              <div class="preview-name">NutriMax Suplementos</div>
-              <div class="preview-meta">Timeout checkout Pix · Vendas -32,9% · 3 tickets</div>
-            </div>
-            <div class="preview-right">
-              <span class="pill pill-high">Risco alto</span>
-              <span class="score-chip">83</span>
+            <div class="preview-kpi">
+              <span>Receita exposta</span>
+              <strong>R$ 182,6 mil</strong>
             </div>
           </div>
-          <div class="preview-row">
-            <div>
-              <div class="preview-name">VitaPulse Saúde</div>
-              <div class="preview-meta">Assinatura inválida (23,8%) antes da queda de vendas</div>
+
+          <div class="preview-list">
+            <div class="preview-row">
+              <div>
+                <div class="preview-name">Aurora Cosméticos</div>
+                <div class="preview-meta">Webhook 32,1% · Vendas -40,1% · 2 tickets críticos</div>
+              </div>
+              <div class="preview-right">
+                <span class="pill pill-high">Risco alto</span>
+                <span class="score-chip">93</span>
+              </div>
             </div>
-            <div class="preview-right">
-              <span class="pill pill-warn">Alerta precoce</span>
-              <span class="score-chip">56</span>
+
+            <div class="preview-row">
+              <div>
+                <div class="preview-name">NutriMax Suplementos</div>
+                <div class="preview-meta">Timeout no checkout Pix · Vendas -32,9% · 3 tickets</div>
+              </div>
+              <div class="preview-right">
+                <span class="pill pill-high">Risco alto</span>
+                <span class="score-chip">83</span>
+              </div>
+            </div>
+
+            <div class="preview-row">
+              <div>
+                <div class="preview-name">VitaPulse Saúde</div>
+                <div class="preview-meta">Falha técnica crítica (23,8%) antes da queda de vendas</div>
+              </div>
+              <div class="preview-right">
+                <span class="pill pill-warn">Alerta precoce</span>
+                <span class="score-chip">56</span>
+              </div>
+            </div>
+
+            <div class="preview-row">
+              <div>
+                <div class="preview-name">CodeMaster Cursos</div>
+                <div class="preview-meta">Analytics auxiliar offline · filtrado contra ruído</div>
+              </div>
+              <div class="preview-right">
+                <span class="pill pill-blue">Falso alarme</span>
+                <span class="score-chip">38</span>
+              </div>
             </div>
           </div>
-          <div class="preview-row">
-            <div>
-              <div class="preview-name">CodeMaster Cursos</div>
-              <div class="preview-meta">Endpoint auxiliar offline · filtrado contra ruído</div>
-            </div>
-            <div class="preview-right">
-              <span class="pill pill-blue">Falso alarme</span>
-              <span class="score-chip">38</span>
-            </div>
-          </div>
+
           <div class="preview-footer">
-            <span>Dados sintéticos (seed=42 · ref. 19/11/2026)</span>
-            <a href="./demo.html#painel">Abrir painel completo →</a>
+            <span>Base sintética de demonstração · Ref. 19 nov 2026</span>
+            <a href="./demo#painel">Explorar carteira →</a>
           </div>
         </aside>
       </div>
@@ -101,20 +132,20 @@
     <div class="proof-strip">
       <div class="container proof-grid">
         <div class="proof-item">
-          <strong>0–100 fixo</strong>
-          <span>Score calculado em Python sem alucinação de LLM</span>
+          <strong>0 a 100</strong>
+          <span>Score, vetor de churn e receita em risco calculados em Python</span>
         </div>
         <div class="proof-item">
-          <strong>33 testes no CI</strong>
-          <span>Regras, bordas, segurança entre carteiras e replay</span>
+          <strong>50 testes no CI</strong>
+          <span>Domínio v2, segurança entre carteiras, API serverless e MCP HTTP</span>
         </div>
         <div class="proof-item">
-          <strong>14/14 paridade</strong>
-          <span>Simulador web validado contra o motor Python</span>
+          <strong>17/17 paridade</strong>
+          <span>Simulador web validado automaticamente contra o motor Python</span>
         </div>
         <div class="proof-item">
-          <strong>Read-Only</strong>
-          <span>Revisão humana obrigatória e bloqueio de PII na fonte</span>
+          <strong>Somente leitura</strong>
+          <span>Revisão humana obrigatória e bloqueio de dados pessoais na fonte</span>
         </div>
       </div>
     </div>
@@ -124,47 +155,47 @@
         <div class="section-head">
           <div class="section-kicker">01 · O Problema</div>
           <h2>O ponto cego entre áreas antes do cancelamento</h2>
-          <p>Os sinais de risco de um produtor costumam aparecer dias antes da saída, mas ficam fragmentados em silos e ninguém os conecta a tempo de agir.</p>
+          <p>Os sinais de risco costumam aparecer dias antes da saída do produtor, mas ficam fragmentados entre equipes e ninguém os conecta a tempo de agir.</p>
         </div>
 
         <div class="grid-3">
           <article class="card">
             <span class="area-tag">Tecnologia</span>
             <h3>Logs técnicos isolados</h3>
-            <p>Enxerga erros pontuais de webhook (401/504) ou instabilidade sob pressão de incidentes, sem visibilidade do impacto comercial na carteira.</p>
+            <p>Enxerga erros pontuais de webhook ou instabilidade sob pressão de incidentes, sem visibilidade imediata do impacto comercial na carteira.</p>
           </article>
           <article class="card">
             <span class="area-tag">Atendimento</span>
             <h3>Chamados reativos</h3>
-            <p>Trata dúvidas sobre checkout, integrações e vendas de forma isolada, sem cruzar automaticamente com falhas silenciosas da semana.</p>
+            <p>Trata dúvidas sobre checkout, integrações e cobranças de forma isolada, sem cruzar automaticamente com falhas silenciosas da semana.</p>
           </article>
           <article class="card card-highlight">
-            <span class="area-tag alert">Comercial · Quem mais sente</span>
+            <span class="area-tag alert">Comercial</span>
             <h3>Retenção no escuro</h3>
-            <p>Precisa agir antes que alguém deixe a plataforma, mas só enxerga o quadro completo quando o produtor já decidiu migrar.</p>
+            <p>Precisa agir antes que o produtor deixe a plataforma, mas só enxerga o quadro completo quando a decisão de migração já foi tomada.</p>
           </article>
         </div>
 
         <div class="cascade" aria-label="Efeito em cascata da falha silenciosa">
           <div class="cascade-step">
-            <small>Passo 01</small>
+            <small>Etapa 01</small>
             <strong>Falha silenciosa</strong>
-            <span>Webhook 401/504 ou erro no checkout/Pix.</span>
+            <span>Erro de webhook, atrito mobile ou falha de cobrança recorrente.</span>
           </div>
           <div class="cascade-step">
-            <small>Passo 02</small>
+            <small>Etapa 02</small>
             <strong>Queda na conversão</strong>
-            <span>Vendas caem em plena janela de lançamento.</span>
+            <span>Vendas perdem ritmo em plena janela de campanha ou lançamento.</span>
           </div>
           <div class="cascade-step">
-            <small>Passo 03</small>
+            <small>Etapa 03</small>
             <strong>Creator desconfia</strong>
-            <span>Atribuição de comissão falha junto com o evento.</span>
+            <span>Atribuição de comissão falha junto com o evento de compra.</span>
           </div>
           <div class="cascade-step">
-            <small>Passo 04</small>
+            <small>Etapa 04</small>
             <strong>Churn evitável</strong>
-            <span>Perda de receita recorrente e custo alto de reconquista.</span>
+            <span>Perda de receita recorrente e custo elevado de reconquista.</span>
           </div>
         </div>
       </div>
@@ -173,49 +204,49 @@
     <section id="arquitetura" class="block alt">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">02 · A Solução</div>
+          <div class="section-kicker">02 · Como Funciona</div>
           <h2>Código para medir. IA para explicar.</h2>
-          <p>Em vez de mais um chatbot de FAQ reativo ou um painel de BI passivo, o servidor MCP cruza sinais das três áreas e entrega contexto acionável com revisão humana.</p>
+          <p>Em vez de um chatbot reativo ou um painel passivo, o servidor MCP cruza sinais das três áreas e entrega prioridade financeira com contexto acionável.</p>
         </div>
 
         <div class="grid-4">
           <article class="card">
             <div class="step-num">1</div>
             <h3>Coleta somente leitura</h3>
-            <p>Lê webhooks (7 dias), variação de vendas vs. baseline (21 dias) e tickets críticos abertos de qualquer idade.</p>
+            <p>Lê webhooks (7 dias), variação de vendas contra a média anterior (21 dias), tickets críticos, checkout mobile e recorrência.</p>
           </article>
           <article class="card">
             <div class="step-num">2</div>
-            <h3>Score determinístico</h3>
-            <p>Calcula risco de 0 a 100 em código fixo, filtra ruído auxiliar e aplica piso para sinais fortes isolados.</p>
+            <h3>Motor determinístico</h3>
+            <p>Calcula score, vetor de churn e receita mensal em risco fora do LLM, filtrando ruídos auxiliares contra fadiga de alertas.</p>
           </article>
           <article class="card">
             <div class="step-num">3</div>
             <h3>Correlação via MCP</h3>
-            <p>A IA consulta as ferramentas MCP e traduz sinais técnicos em hipóteses claras ("pode indicar") para o Comercial.</p>
+            <p>O assistente consulta as ferramentas no servidor e traduz sinais técnicos em hipóteses claras para o time comercial.</p>
           </article>
           <article class="card">
             <div class="step-num">4</div>
-            <h3>Rascunho consultivo</h3>
-            <p>Propõe abordagem em português natural (sem jargão ou código de erro). O gerente revisa e decide se envia.</p>
+            <h3>Abordagem consultiva</h3>
+            <p>Sugere rascunhos em português natural, sem jargões técnicos. O gerente revisa e decide se e quando enviar.</p>
           </article>
         </div>
 
         <div class="split-box">
           <div class="card">
-            <h3>Onde NÃO usamos IA (código determinístico)</h3>
+            <h3>Onde não usamos IA (código determinístico)</h3>
             <ul class="check-list">
-              <li><strong>Matemática auditável:</strong> pesos, taxa crítica (≥ 10%) e pisos de severidade (queda ≥ 30% ou ≥ 3 tickets) rodam fora do modelo.</li>
-              <li><strong>Filtro contra fadiga de alerta:</strong> erro em endpoint auxiliar não gera falso alarme; contas novas ficam marcadas como <code>sem_baseline</code>.</li>
-              <li><strong>Segurança rígida:</strong> isolamento por carteira e bloqueio de dados pessoais aplicados antes de qualquer chamada ao LLM.</li>
+              <li><strong>Matemática auditável:</strong> pesos, taxa crítica, atrito mobile (+15 pts), retenção financeira e GMV em risco rodam fora do modelo.</li>
+              <li><strong>Filtro contra falso alarme:</strong> erros em endpoints auxiliares não geram urgência comercial e contas novas são sinalizadas sem histórico.</li>
+              <li><strong>Isolamento na origem:</strong> controle de carteira e bloqueio de dados pessoais são aplicados antes de qualquer chamada ao modelo.</li>
             </ul>
           </div>
           <div class="card">
             <h3>Onde a IA entra com valor real</h3>
             <ul class="check-list">
-              <li><strong>Tradução sem jargão:</strong> transforma códigos técnicos de integração em conversa prática de cuidado ao cliente.</li>
-              <li><strong>Visão unificada sob demanda:</strong> o gerente pergunta em linguagem natural e o servidor MCP orquestra as consultas.</li>
-              <li><strong>Auditoria anti-alucinação:</strong> validação tipada impede publicar resposta com número ou código fora do payload MCP.</li>
+              <li><strong>Tradução sem jargão:</strong> transforma códigos de erro e quedas de conversão em conversa prática de cuidado com o produtor.</li>
+              <li><strong>Análise sob demanda:</strong> o gerente faz perguntas livres ao chat serverless e inspeciona exatamente as consultas executadas.</li>
+              <li><strong>Auditoria e contingência:</strong> verificador numérico tipado no CI e alternância automática para sessões auditadas sem chave local.</li>
             </ul>
           </div>
         </div>
@@ -225,28 +256,28 @@
     <section id="seguranca" class="block">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">03 · Guardrails & Honestidade Técnica</div>
+          <div class="section-kicker">03 · Segurança e Escopo</div>
           <h2>Separação explícita entre o que é real e o que é simulado</h2>
-          <p>Reconhecer onde a IA falha e deixar claros os limites do protótipo faz parte da arquitetura desde o primeiro commit.</p>
+          <p>Declarar os limites do protótipo e proteger dados sensíveis por padrão faz parte da arquitetura desde o primeiro commit.</p>
         </div>
 
         <div class="grid-2">
           <article class="card">
-            <h3>Travas já implementadas no protótipo</h3>
+            <h3>Controles ativos no protótipo</h3>
             <ul class="check-list">
-              <li><strong>Human-in-the-loop (somente leitura):</strong> nunca altera contas nem dispara mensagens automaticamente.</li>
-              <li><strong>Anti-enumeração de carteira:</strong> produtores de outras carteiras ou inexistentes retornam a mesma recusa padronizada (<code>PRODUCER_UNAVAILABLE</code>).</li>
-              <li><strong>Privacidade na fonte:</strong> e-mails, CPF/CNPJ e segredos de webhook nunca saem do banco nem chegam à IA.</li>
-              <li><strong>Zero credenciais no navegador:</strong> a versão web não expõe chave de API; o replay da IA é pré-auditado no CI.</li>
+              <li><strong>Revisão humana obrigatória:</strong> operação estritamente somente leitura; nenhuma mensagem é enviada automaticamente.</li>
+              <li><strong>Isolamento anti-enumeração:</strong> consultas a produtores de outra carteira ou nomes inexistentes devolvem a mesma recusa padronizada.</li>
+              <li><strong>Minimização de dados:</strong> e-mails, documentos fiscais e segredos de integração nunca saem do banco para a IA.</li>
+              <li><strong>Zero credenciais no navegador:</strong> a chave da IA fica protegida no backend serverless com limite de uso por sessão e global.</li>
             </ul>
           </article>
           <article class="card">
             <h3>Limites declarados antes de produção</h3>
             <ul class="check-list">
-              <li><strong>Base sintética:</strong> 9 produtores em 2 carteiras (<code>seed=42</code>, data fixa 19/11/2026) com pesos hipotéticos para calibrar em piloto.</li>
-              <li><strong>Identidade corporativa:</strong> hoje usa <code>SESSION_MANAGER_ID</code> local; em produção evolui para OAuth 2.1 / JWT e RBAC por escopo.</li>
-              <li><strong>Governança do provedor de IA:</strong> API externa (Groq) usada apenas com dados sintéticos; clientes reais exigem DPA ou inferência controlada.</li>
-              <li><strong>Uso justo:</strong> ferramenta desenhada para apoiar retenção consultiva, nunca para punir produtores.</li>
+              <li><strong>Base sintética:</strong> 9 produtores em 2 carteiras com data fixa de referência e pesos iniciais para calibrar em piloto controlado.</li>
+              <li><strong>Autenticação corporativa:</strong> protótipo usa sessão local e troca de carteira para demo; produção exige OAuth 2.1, JWT e RBAC.</li>
+              <li><strong>Governança de inferência:</strong> API externa usada apenas sobre dados sintéticos; clientes reais requerem DPA ou ambiente controlado.</li>
+              <li><strong>Uso responsável:</strong> ferramenta desenhada para retenção consultiva e prevenção de perdas, nunca para punir produtores.</li>
             </ul>
           </article>
         </div>
@@ -256,46 +287,46 @@
     <section id="explorar" class="block alt">
       <div class="container">
         <div class="section-head">
-          <div class="section-kicker">04 · Protótipo Interativo</div>
-          <h2>O que você pode testar agora no navegador</h2>
-          <p>Escolha um módulo para ir direto à aba correspondente ou comece pelo fluxo completo do painel.</p>
+          <div class="section-kicker">04 · Módulos do Painel</div>
+          <h2>Explore cada tela do dashboard no navegador</h2>
+          <p>Acesse diretamente a tela desejada ou comece pela visão principal da carteira.</p>
         </div>
 
         <div class="grid-4">
-          <a class="demo-card" href="./demo.html#painel">
+          <a class="demo-card" href="./demo#painel">
             <div>
               <div class="step-num">1</div>
-              <h3>Painel & Isolamento</h3>
-              <p>Explore a carteira priorizada, gráfico semanal SVG e teste a recusa ao consultar clientes de outra carteira.</p>
+              <h3>Carteira de Produtores</h3>
+              <p>KPIs de risco e receita exposta, filtros rápidos, gráfico semanal interativo e envio direto do produtor para a IA.</p>
             </div>
-            <span class="demo-go">Abrir Painel →</span>
+            <span class="demo-go">Abrir Carteira →</span>
           </a>
 
-          <a class="demo-card" href="./demo.html#simulador">
+          <a class="demo-card" href="./demo#simulador">
             <div>
               <div class="step-num">2</div>
-              <h3>Simulador de Regras</h3>
-              <p>Mova os sliders de webhook, vendas e tickets para ver o motor reagir ao vivo com paridade Python ↔ JS (14/14).</p>
+              <h3>Simulador de Cenários</h3>
+              <p>Ajuste webhooks, vendas, tickets, atrito mobile e recorrência com barras de composição e paridade 17/17 validada.</p>
             </div>
-            <span class="demo-go">Testar Simulador →</span>
+            <span class="demo-go">Abrir Simulador →</span>
           </a>
 
-          <a class="demo-card" href="./demo.html#replay">
+          <a class="demo-card" href="./demo#replay">
             <div>
               <div class="step-num">3</div>
-              <h3>Replay MCP + Raio-X</h3>
-              <p>Veja 5 cenas gravadas da IA conversando com o gerente e inspecione o JSON completo das chamadas de ferramentas.</p>
+              <h3>Assistente IA ao Vivo</h3>
+              <p>Converse com o agente conectado às ferramentas da carteira, gere rascunhos consultivos e audite as fontes consultadas.</p>
             </div>
-            <span class="demo-go">Inspecionar Replay →</span>
+            <span class="demo-go">Abrir Assistente →</span>
           </a>
 
-          <a class="demo-card" href="./demo.html#diagnostico">
+          <a class="demo-card" href="./demo#seguranca">
             <div>
               <div class="step-num">4</div>
-              <h3>Diagnóstico & Piloto</h3>
-              <p>Consulte as fontes verificadas da pesquisa, os limites declarados e o desenho do piloto controlado de 4 a 6 semanas.</p>
+              <h3>Segurança e Governança</h3>
+              <p>Valide o bloqueio entre carteiras ao vivo e consulte fontes de diagnóstico, limites declarados e plano de piloto.</p>
             </div>
-            <span class="demo-go">Ver Diagnóstico →</span>
+            <span class="demo-go">Testar Segurança →</span>
           </a>
         </div>
       </div>
@@ -306,10 +337,10 @@
         <div class="cta-box">
           <div>
             <h2>Dados conectados para enxergar antes.</h2>
-            <p>Pessoas no controle para cuidar melhor. Explore o protótipo interativo completo ou audite o servidor MCP e os 33 testes no GitHub.</p>
+            <p>Pessoas no controle para cuidar melhor. Abra o dashboard interativo completo ou inspecione o código e os 50 testes automatizados no GitHub.</p>
           </div>
           <div class="cta-actions">
-            <a class="btn btn-primary" href="./demo.html">Iniciar Demonstração →</a>
+            <a class="btn btn-primary" href="./demo">Abrir Dashboard</a>
             <a class="btn btn-outline-light" href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">GitHub + CI</a>
           </div>
         </div>
@@ -318,8 +349,8 @@
   </main>
 
   <footer>
-    YouShop Radar MCP · Desenvolvido por <strong>Marcus Vinícius Araújo</strong> ·
-    <a href="./demo.html">Abrir Protótipo</a> ·
+    YouShop Radar · Desenvolvido por <strong>Marcus Vinícius Araújo</strong> ·
+    <a href="./demo">Abrir Dashboard</a> ·
     <a href="https://github.com/Marcus-luz/youshop-radar-mcp" target="_blank" rel="noopener">Repositório GitHub</a>
   </footer>
 </body>

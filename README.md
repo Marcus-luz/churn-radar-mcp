@@ -1,14 +1,18 @@
-# YouShop Radar MCP
+<p align="center">
+  <img src="./web/assets/churn-radar-banner.png" alt="Churn Radar: Retenção preventiva de produtores" width="100%" />
+</p>
 
-[![CI: YouShop Radar MCP](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml)
+# Churn Radar MCP
 
-**YouShop Radar MCP** é um copiloto preventivo de retenção para equipes comerciais, construído sobre um **servidor MCP (Model Context Protocol, SDK Python v2, somente leitura)** e uma **aplicação web SaaS publicada na Vercel com Assistente IA ao vivo (`/api/chat`)**.
+[![CI: Churn Radar MCP](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml)
+
+**Churn Radar MCP** é um copiloto preventivo de retenção para equipes comerciais de plataformas de vendas e pagamentos, construído sobre um **servidor MCP (Model Context Protocol, SDK Python v2, somente leitura)** e uma **aplicação web SaaS publicada na Vercel com Assistente IA ao vivo (`/api/chat`)**.
 
 Ele conecta sinais espalhados entre Engenharia (webhooks), Vendas/Produto (conversão e checkout mobile), Financeiro (cobranças recorrentes) e Suporte (tickets críticos) para priorizar produtores em risco de churn **antes que decidam sair**, combinando cálculo determinístico auditável em Python, visualização executiva, Escudo LGPD em dupla camada e revisão humana obrigatória (*Human-in-the-Loop*).
 
-- **Landing Page & Visão Geral (Vercel):** [https://youshop-radar.vercel.app/](https://youshop-radar.vercel.app/)
-- **Dashboard SaaS Interativo (sem instalação e sem expor chave de API):** [https://youshop-radar.vercel.app/demo](https://youshop-radar.vercel.app/demo)
-- **Health-check da API Serverless (`/api/chat`):** [https://youshop-radar.vercel.app/api/chat](https://youshop-radar.vercel.app/api/chat)
+- **Landing Page & Visão Geral:** [Acessar página de apresentação na Vercel](https://youshop-radar.vercel.app/)
+- **Dashboard SaaS Interativo (sem instalação e sem expor chave de API):** [Abrir Churn Radar ao vivo](https://youshop-radar.vercel.app/demo)
+- **Health-check da API Serverless:** [Verificar status de `/api/chat`](https://youshop-radar.vercel.app/api/chat)
 
 ---
 
@@ -16,7 +20,7 @@ Ele conecta sinais espalhados entre Engenharia (webhooks), Vendas/Produto (conve
 
 Sinais de degradação de um produtor raramente aparecem em um único lugar: falhas de integração ficam nos logs técnicos, quedas de conversão no checkout aparecem nas métricas de vendas, falhas de renovação no financeiro e reclamações nos chamados de suporte. Sem visão unificada, o Comercial só descobre o problema quando o produtor já migrou sua operação ou comprometeu o lançamento dos seus creators.
 
-O **YouShop Radar MCP** resolve esse ponto cego em três pilares:
+O **Churn Radar MCP** resolve esse ponto cego em três pilares:
 
 1. **Código determinístico para medir (zero alucinação matemática):** o score de risco (0 a 100), o **vetor de churn** (técnico, recorrência ou comercial), a **Receita Mensal em Risco (GMV exposto em R$)**, o agravante de **atrito mobile (+15)**, a classificação de **retenção financeira**, o filtro contra **falsos alarmes auxiliares** e a projeção de **recuperação financeira ($R_{risco}$)** rodam em regras explícitas e testadas fora do LLM.
 2. **IA onde gera valor cognitivo:** correlacionar sinais de múltiplas áreas, cruzar logs externos anexados pelo gerente, explicar causas técnicas como hipótese em linguagem comercial acessível e redigir rascunhos consultivos, com **especialistas coordenados (`#radar`, `#payments`, `#outreach`)** e **widgets interativos estilo MCP Apps** renderizados dentro da conversa.
@@ -57,17 +61,17 @@ Publicada na **Vercel** (`/` e `/demo`) com cabeçalhos de segurança no `vercel
 4. **Segurança e Acesso:**
    - Painel dedicado para testar ao vivo o isolamento entre carteiras (alternando o perfil no rodapé da sidebar) e confirmar a recusa uniforme (`PRODUCER_UNAVAILABLE`) para contas de outros gerentes e nomes inexistentes.
 5. **Governança e Piloto:**
-   - Separação explícita entre o que opera em tempo real e o escopo simulado, tabela de fontes verificadas (material oficial YouShop 2027, site `youshop.co`, Central de Ajuda de Webhooks, Baymard Institute e paralelo SEAC Gestão), limites declarados e desenho do piloto controlado.
+   - Separação explícita entre o que opera em tempo real e o escopo simulado, benchmarks de mercado sobre abandono de carrinho e webhooks (como Baymard Institute e estudos de operações digitais), limites declarados e desenho do piloto controlado.
 
 ---
 
 ## Arquitetura do Projeto
 
 ```text
-youshop-radar-mcp/
+churn-radar-mcp/
 ├── api/
 │   └── chat.py                           # Serverless Vercel (/api/chat): Tool Calling, Escudo LGPD, especialistas e widgets MCP Apps
-├── src/youshop_radar/
+├── src/youshop_radar/                    # Pacote Python principal do motor determinístico e servidor MCP
 │   ├── config.py                         # Pesos, limiares v2, janelas, listas fechadas e sessão fail-closed
 │   ├── data/                             # Camada de Dados (SQLite readonly + seed=42 + exportador web)
 │   │   ├── database.py
@@ -89,7 +93,7 @@ youshop-radar-mcp/
 ├── web/                                  # Aplicação Web SaaS publicada na Vercel
 │   ├── index.html                        # Landing Page alinhada ao design system SaaS
 │   ├── demo.html                         # App Shell SaaS com 5 telas, Escudo LGPD, especialistas, memória e Dossiê PDF
-│   ├── assets/                           # Favicon e recursos visuais
+│   ├── assets/                           # Banner, favicon SVG e recursos visuais
 │   ├── styles/                           # tokens.css, landing.css e demo.css (inclui layout @media print do Dossiê PDF)
 │   ├── js/
 │   │   ├── scoring.js                    # Espelho determinístico v2 de evaluate_risk (paridade 17/17 validada no CI)
@@ -162,7 +166,7 @@ Este é um protótipo funcional desenhado para validação técnica e demonstra�
 
 ## Piloto e Como Mediríamos o Sucesso
 
-Antes de liberar o Radar para toda a operação comercial, a validação ocorreria em um piloto controlado de 4 a 6 semanas comparando uma carteira com Radar frente a um grupo de controle sem Radar:
+Antes de liberar o Churn Radar para toda a operação comercial, a validação ocorreria em um piloto controlado de 4 a 6 semanas comparando uma carteira com Radar frente a um grupo de controle sem Radar:
 
 | Métrica | Como seria medida | Objetivo no piloto |
 | :--- | :--- | :--- |

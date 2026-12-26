@@ -1,4 +1,4 @@
-V# YouShop Radar MCP
+# YouShop Radar MCP
 
 [![CI: YouShop Radar MCP](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml)
 

@@ -4,7 +4,7 @@
 
 # Churn Radar MCP
 
-[![CI: Churn Radar MCP](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml)
+[![CI: Churn Radar MCP](https://github.com/Marcus-luz/churn-radar-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcus-luz/churn-radar-mcp/actions/workflows/ci.yml)
 
 **Churn Radar MCP** é um copiloto preventivo de retenção para equipes comerciais de plataformas de vendas e pagamentos, construído sobre um **servidor MCP (Model Context Protocol, SDK Python v2, somente leitura)** e uma **aplicação web SaaS publicada na Vercel com Assistente IA ao vivo (`/api/chat`)**.
 

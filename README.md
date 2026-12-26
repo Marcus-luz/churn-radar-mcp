@@ -1,4 +1,4 @@
-<p align="center">
+﻿<p align="center">
   <img src="./web/assets/churn-radar-banner.png" alt="Churn Radar: Retenção preventiva de produtores" width="100%" />
 </p>
 
@@ -10,9 +10,9 @@
 
 Ele conecta sinais espalhados entre Engenharia (webhooks), Vendas/Produto (conversão e checkout mobile), Financeiro (cobranças recorrentes) e Suporte (tickets críticos) para priorizar produtores em risco de churn **antes que decidam sair**, combinando cálculo determinístico auditável em Python, visualização executiva, Escudo LGPD em dupla camada e revisão humana obrigatória (*Human-in-the-Loop*).
 
-- **Landing Page & Visão Geral:** [Acessar página de apresentação na Vercel](https://youshop-radar.vercel.app/)
-- **Dashboard SaaS Interativo (sem instalação e sem expor chave de API):** [Abrir Churn Radar ao vivo](https://youshop-radar.vercel.app/demo)
-- **Health-check da API Serverless:** [Verificar status de `/api/chat`](https://youshop-radar.vercel.app/api/chat)
+- **Landing Page & Visão Geral:** [Acessar página de apresentação na Vercel](https://churn-radar-mcp.vercel.app/)
+- **Dashboard SaaS Interativo (sem instalação e sem expor chave de API):** [Abrir Churn Radar ao vivo](https://churn-radar-mcp.vercel.app/demo)
+- **Health-check da API Serverless:** [Verificar status de `/api/chat`](https://churn-radar-mcp.vercel.app/api/chat)
 
 ---
 

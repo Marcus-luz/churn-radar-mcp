@@ -1,10 +1,10 @@
-# YouShop Radar MCP
+V# YouShop Radar MCP
 
-[![CI — YouShop Radar MCP](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml)
+[![CI: YouShop Radar MCP](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/Marcus-luz/youshop-radar-mcp/actions/workflows/ci.yml)
 
 **YouShop Radar MCP** é um copiloto preventivo de retenção para equipes comerciais, construído sobre um **servidor MCP (Model Context Protocol, SDK Python v2, somente leitura)** e uma **aplicação web SaaS publicada na Vercel com Assistente IA ao vivo (`/api/chat`)**.
 
-Ele conecta sinais espalhados entre Engenharia (webhooks), Vendas/Produto (conversão e checkout mobile), Financeiro (cobranças recorrentes) e Suporte (tickets críticos) para priorizar produtores em risco de churn **antes que decidam sair** — combinando cálculo determinístico auditável em Python, visualização executiva, Escudo LGPD em dupla camada e revisão humana obrigatória (*Human-in-the-Loop*).
+Ele conecta sinais espalhados entre Engenharia (webhooks), Vendas/Produto (conversão e checkout mobile), Financeiro (cobranças recorrentes) e Suporte (tickets críticos) para priorizar produtores em risco de churn **antes que decidam sair**, combinando cálculo determinístico auditável em Python, visualização executiva, Escudo LGPD em dupla camada e revisão humana obrigatória (*Human-in-the-Loop*).
 
 - **Landing Page & Visão Geral (Vercel):** [https://youshop-radar.vercel.app/](https://youshop-radar.vercel.app/)
 - **Dashboard SaaS Interativo (sem instalação e sem expor chave de API):** [https://youshop-radar.vercel.app/demo](https://youshop-radar.vercel.app/demo)
@@ -19,7 +19,7 @@ Sinais de degradação de um produtor raramente aparecem em um único lugar: fal
 O **YouShop Radar MCP** resolve esse ponto cego em três pilares:
 
 1. **Código determinístico para medir (zero alucinação matemática):** o score de risco (0 a 100), o **vetor de churn** (técnico, recorrência ou comercial), a **Receita Mensal em Risco (GMV exposto em R$)**, o agravante de **atrito mobile (+15)**, a classificação de **retenção financeira**, o filtro contra **falsos alarmes auxiliares** e a projeção de **recuperação financeira ($R_{risco}$)** rodam em regras explícitas e testadas fora do LLM.
-2. **IA onde gera valor cognitivo:** correlacionar sinais de múltiplas áreas, cruzar logs externos anexados pelo gerente, explicar causas técnicas como hipótese em linguagem comercial acessível e redigir rascunhos consultivos — com **especialistas coordenados (`#radar`, `#payments`, `#outreach`)** e **widgets interativos estilo MCP Apps** renderizados dentro da conversa.
+2. **IA onde gera valor cognitivo:** correlacionar sinais de múltiplas áreas, cruzar logs externos anexados pelo gerente, explicar causas técnicas como hipótese em linguagem comercial acessível e redigir rascunhos consultivos, com **especialistas coordenados (`#radar`, `#payments`, `#outreach`)** e **widgets interativos estilo MCP Apps** renderizados dentro da conversa.
 3. **Segurança, privacidade e controle humano por padrão:** servidor estritamente somente leitura (`readOnlyHint: true`), isolamento de carteira *fail-closed*, proteção anti-enumeração (`PRODUCER_UNAVAILABLE`), **Escudo LGPD** mascarando dados pessoais antes da IA, rate limit duplo no backend serverless e *Human-in-the-Loop* obrigatório (o agente nunca envia mensagens nem altera contas).
 
 ---
@@ -30,7 +30,7 @@ O projeto evoluiu de um servidor MCP local de prova de conceito para uma aplica�
 
 | Bloco / Versão | O que é | O que faz na prática |
 | :--- | :--- | :--- |
-| **Bloco 1 · Núcleo MCP & Motor Base (`v1`)** | Servidor MCP local (`stdio`) + motor determinístico em Python + replay auditado. | Lê base SQLite sintética (`seed=42`) em modo somente leitura, calcula score 0–100, separa falhas críticas de ruído auxiliar (`falso_alarme_tecnico`), aplica pisos para quedas severas/tickets, bloqueia PII via Allowlist e grava 5 cenas com verificador numérico tipado (**33 testes**). |
+| **Bloco 1 · Núcleo MCP & Motor Base (`v1`)** | Servidor MCP local (`stdio`) + motor determinístico em Python + replay auditado. | Lê base SQLite sintética (`seed=42`) em modo somente leitura, calcula score de 0 a 100, separa falhas críticas de ruído auxiliar (`falso_alarme_tecnico`), aplica pisos para quedas severas/tickets, bloqueia PII via Allowlist e grava 5 cenas com verificador numérico tipado (**33 testes**). |
 | **Bloco 2 · Motor v2, Serverless & HTTP (`v2`)** | Evolução analítica do motor + API Serverless na Vercel + transporte remoto MCP. | Adiciona vetor de churn, GMV em risco (R$), atrito mobile (+15) e recorrência (`retencao_financeira`); expõe transporte **Streamable HTTP** (`POST /mcp` com validação de `Origin` e metadados MCP Apps); ativa chat ao vivo via `/api/chat` (Groq `openai/gpt-oss-120b`) com rate limit duplo e paridade **17/17** (**50 testes**). |
 | **Bloco 3 · Redesign SaaS (App Shell)** | Reestruturação completa de UX/UI da aplicação web e da landing page. | Transforma a interface técnica em um dashboard SaaS com sidebar fixa responsiva, topbar enxuta, seletor de perfil no rodapé, busca e filtros na carteira, roteiro guiado sob demanda (`Roteiro 0/4`) e microcopy comercial limpa sem jargões ou IDs internos expostos. |
 | **Bloco 4 · IA Robusta & Analytics (`v3`)** | Expansão funcional executada em **3 etapas** sobre o dashboard SaaS e `/api/chat`. | **Etapa 1:** Matriz Risco × Receita Exposta (SVG clicável), Donut por Vetor de Churn e Simulador Financeiro de Recuperação ($R_{risco}$).<br>**Etapa 2:** Anexo de logs/relatórios (`.csv`, `.json`, `.txt`, `.md`, `.log`) com **Escudo LGPD** em dupla camada (front + servidor) e arquivo de exemplo em 1 clique (**55 testes**).<br>**Etapa 3:** **Especialistas coordenados** (`#radar`, `#payments`, `#outreach`), **Widgets MCP Apps** renderizados no chat, **Memória de tratativas** persistente por conta e **Exportação de Dossiê Executivo em PDF** (**60 testes**). |
@@ -154,7 +154,7 @@ Este é um protótipo funcional desenhado para validação técnica e demonstra�
 - **Sazonalidade simulada:** em uma janela sintética de 28 dias não há série histórica anual; o padrão sazonal é modelado por uma flag fixa (`seasonal_pattern`) para demonstrar o comportamento da regra.
 - **Autenticação e memória de protótipo:** a identidade usa `SESSION_MANAGER_ID` nos servidores locais e seletor de conta na interface web; a Memória de tratativas persiste em `localStorage` no navegador. Em produção com dados reais, são obrigatórios OAuth 2.1 / JWT corporativo, RBAC e persistência em banco auditado (documentados em `SECURITY.md` e nos ADRs).
 - **Simulador web em JavaScript:** `web/js/scoring.js` espelha o motor Python para interação instantânea no navegador; sua fidelidade é validada automaticamente contra **17 casos** no CI e na própria interface.
-- **Falibilidade da IA:** mesmo com cálculo determinístico, especialistas focados e auditoria, LLMs podem interpretar contexto de forma imprecisa — por isso o fluxo é somente leitura, causas técnicas usam linguagem de hipótese ("pode indicar") e qualquer contato externo exige revisão humana.
+- **Falibilidade da IA:** mesmo com cálculo determinístico, especialistas focados e auditoria, LLMs podem interpretar contexto de forma imprecisa. Por isso, o fluxo é somente leitura, causas técnicas usam linguagem de hipótese ("pode indicar") e qualquer contato externo exige revisão humana.
 - **Envio externo para API da Groq:** no chat serverless (`/api/chat`) e no cliente local (`demo_client/groq_client.py`), os dados minimizados e higienizados são enviados à API da Groq apenas sobre base sintética. Em operação real, seria necessária avaliação jurídica/DPA *Zero Data Retention* ou inferência em nuvem privada.
 - **Feedback de "alerta útil" previsto para o piloto:** a gravação estruturada de feedback (`útil` / `ruído`) em backend para recalibração automática de pesos está fora do escopo somente leitura do protótipo.
 
@@ -199,7 +199,7 @@ uv run pytest -v
 
 ### Rodar o Dashboard SaaS + Chat IA ao vivo localmente
 
-1. Copie `.env.example` para `.env`, defina `SESSION_MANAGER_ID=mgr_ana` e informe sua `GROQ_API_KEY` gratuita ([console.groq.com](https://console.groq.com)) — sem a chave, o painel funciona normalmente no modo **Sessões Auditadas**.
+1. Copie `.env.example` para `.env`, defina `SESSION_MANAGER_ID=mgr_ana` e informe sua `GROQ_API_KEY` gratuita ([console.groq.com](https://console.groq.com)). Sem a chave, o painel funciona normalmente no modo **Sessões Auditadas**.
 2. Variáveis opcionais suportadas em `.env` e na Vercel: `GROQ_MODEL` (padrão `openai/gpt-oss-120b`), `CHAT_RATE_LIMIT_PER_IP` (padrão `12`) e `CHAT_RATE_LIMIT_GLOBAL` (padrão `60`).
 3. Suba o servidor local unificado ou utilize o cliente MCP via terminal:
 

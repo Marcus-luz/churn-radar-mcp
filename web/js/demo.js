@@ -208,7 +208,7 @@
   }
 
   function getInitials(name) {
-    return String(name || "YR")
+    return String(name || "CR")
       .trim()
       .split(/\s+/)
       .slice(0, 2)
@@ -781,7 +781,7 @@
     printArea.innerHTML = `
       <div class="dossier-head">
         <div>
-          <div class="dossier-brand">YouShop Radar · Dossiê Preventivo de Conta</div>
+          <div class="dossier-brand">Churn Radar · Dossiê Preventivo de Conta</div>
           <h1>${esc(sig.producer_name)}</h1>
           <p class="dossier-muted">${esc(sig.category)} · ${sig.active_creators_count} creators ativos · Gerente: ${esc(current.name)} · Ref.: ${esc(formatDatePtBr(dashboardData.metadata.reference_date))}</p>
         </div>
@@ -816,7 +816,7 @@
       </section>
 
       <div class="dossier-foot">
-        Relatório gerado pelo YouShop Radar (modo somente leitura · dados sintéticos de demonstração · revisão humana obrigatória antes de qualquer envio externo).
+        Relatório gerado pelo Churn Radar (modo somente leitura · dados sintéticos de demonstração · revisão humana obrigatória antes de qualquer envio externo).
       </div>
     `;
 
